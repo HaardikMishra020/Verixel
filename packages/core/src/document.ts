@@ -7,7 +7,8 @@ export type TrustFlag =
   | "readings_disagree" // two independent readings differ
   | "candidate_profile" // read with a profile no person has approved yet
   | "new_hint" // rests on a learned item that is still a candidate
-  | "no_grounding"; // set by code when grounding is missing
+  | "no_grounding" // set by code when grounding is missing
+  | "unreadable"; // text was found on the page but did not read as the field's type
 
 export interface ExtractedValue<T = unknown> {
   /** Text as it appears on the page. */

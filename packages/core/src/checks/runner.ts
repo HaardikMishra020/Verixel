@@ -1,6 +1,8 @@
 import type { DocumentTypeDefinition } from "../definition.js";
 import { allRefs, getValue, type ExtractedDocument } from "../document.js";
 import { fieldFormats, requiredFields, runStructuredRule } from "./fields.js";
+import { groundingCheck } from "./grounding.js";
+import type { DocumentModel } from "../model.js";
 import { LEDGER_CHECKS } from "./ledger.js";
 import { DEFAULT_CHECK_SETTINGS, type CheckFn, type CheckResult, type CheckSettings } from "./types.js";
 
@@ -18,8 +20,11 @@ export function runChecks(
   doc: ExtractedDocument,
   def: DocumentTypeDefinition,
   settings: CheckSettings = DEFAULT_CHECK_SETTINGS,
+  context: { model?: DocumentModel } = {},
 ): CheckResult[] {
   const results: CheckResult[] = [];
+  // Grounding runs whenever the page is at hand: values must read verbatim from their elements.
+  if (context.model) results.push(...groundingCheck(context.model)(doc, def, settings));
   const listed = def.checks.filter((c): c is string => typeof c === "string");
   for (const id of [...new Set([...ALWAYS, ...listed])]) {
     const fn = CHECK_REGISTRY[id];
@@ -60,6 +65,7 @@ const FLAG_REASON: Record<string, string> = {
   candidate_profile: "read with a layout no person has approved yet",
   new_hint: "rests on a learned item that is still a candidate",
   no_grounding: "not linked to a place on the page",
+  unreadable: "text on the page could not be read as this field's type",
 };
 
 /**

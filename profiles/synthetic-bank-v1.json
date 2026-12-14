@@ -1,0 +1,102 @@
+{
+  "id": "synthetic-bank-v1",
+  "documentType": "bank_statement",
+  "issuer": "Synthetic Bank",
+  "layoutVersion": 1,
+  "state": "trusted",
+  "source": "hand-written",
+  "identify": {
+    "anyText": [
+      "Synthetic Bank Ltd"
+    ]
+  },
+  "header": {
+    "account_number": {
+      "labels": [
+        "Account No"
+      ],
+      "occurrence": "first"
+    },
+    "ifsc": {
+      "labels": [
+        "IFSC"
+      ],
+      "occurrence": "first"
+    },
+    "period_from": {
+      "labels": [
+        "Statement Period"
+      ],
+      "occurrence": "first",
+      "part": 0
+    },
+    "period_to": {
+      "labels": [
+        "Statement Period"
+      ],
+      "occurrence": "first",
+      "part": 1
+    },
+    "opening_balance": {
+      "labels": [
+        "Opening Balance"
+      ],
+      "occurrence": "first"
+    },
+    "closing_balance": {
+      "labels": [
+        "Closing Balance"
+      ],
+      "occurrence": "last"
+    }
+  },
+  "table": {
+    "columns": {
+      "date": {
+        "labels": [
+          "Date"
+        ]
+      },
+      "narration": {
+        "labels": [
+          "Narration"
+        ]
+      },
+      "debit": {
+        "labels": [
+          "Withdrawal"
+        ]
+      },
+      "credit": {
+        "labels": [
+          "Deposit"
+        ]
+      },
+      "balance": {
+        "labels": [
+          "Balance"
+        ]
+      }
+    },
+    "headerRequires": [
+      "date",
+      "narration",
+      "balance"
+    ],
+    "amounts": {
+      "style": "separate_columns"
+    },
+    "rowStartColumn": "date",
+    "continuation": "append_narration",
+    "skip": [
+      {
+        "lineMatches": "^Page Total"
+      }
+    ],
+    "end": [
+      {
+        "lineMatches": "^Closing Balance"
+      }
+    ]
+  }
+}

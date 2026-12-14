@@ -111,7 +111,7 @@ export function formatPaise(paise: number): string {
   return `${neg ? "-" : ""}${grouped}.${frac}`;
 }
 
-/** Money equality in paise with a rounding tolerance (one paisa by default). */
-export function moneyEqual(a: number, b: number, tolerancePaise = 1): boolean {
+/** Money equality in paise, exact unless a tolerance is given. */
+export function moneyEqual(a: number, b: number, tolerancePaise = 0): boolean {
   return Math.abs(a - b) <= tolerancePaise;
 }

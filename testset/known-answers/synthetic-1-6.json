@@ -1,0 +1,59 @@
+{
+  "id": "synthetic-1-6",
+  "file": "synthetic-1-6.pdf",
+  "issuer": "Synthetic Bank",
+  "fileKind": "pdf_text",
+  "documentType": "bank_statement",
+  "fields": {
+    "account_number": "000012345678",
+    "ifsc": "SYNB0001234",
+    "period_from": "2024-04-01",
+    "period_to": "2024-04-30",
+    "opening_balance": 1000000,
+    "closing_balance": 5373997
+  },
+  "rows": [
+    {
+      "date": "2024-04-01",
+      "narration": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+      "debit": null,
+      "credit": 1482083,
+      "balance": 2482083
+    },
+    {
+      "date": "2024-04-05",
+      "narration": "POS 4123XXXXXXXX1234 FUEL STATION",
+      "debit": 35326,
+      "credit": null,
+      "balance": 2446757
+    },
+    {
+      "date": "2024-04-10",
+      "narration": "ATM WDL MG ROAD",
+      "debit": 338713,
+      "credit": null,
+      "balance": 2108044
+    },
+    {
+      "date": "2024-04-15",
+      "narration": "UPI/DR/412345678901/GROCER MART/YESB/grocer@okbank",
+      "debit": 155271,
+      "credit": null,
+      "balance": 1952773
+    },
+    {
+      "date": "2024-04-20",
+      "narration": "IMPS/P2A/412398765432/RENT APRIL",
+      "debit": 507160,
+      "credit": null,
+      "balance": 1445613
+    },
+    {
+      "date": "2024-04-25",
+      "narration": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+      "debit": null,
+      "credit": 3928384,
+      "balance": 5373997
+    }
+  ]
+}

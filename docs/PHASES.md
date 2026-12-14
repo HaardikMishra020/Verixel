@@ -39,7 +39,7 @@ Goal: a file uploaded on preview is stored and listed; the scorer runs on the te
 **Exit test:** upload on preview → file appears in the list with its hash; `pnpm score` runs over
 `testset/` and prints the measures.
 
-## Phase 1 — Code reads text files 🟡
+## Phase 1 — Code reads text files 🟡 (engine done; needs real statements)
 
 Goal: three banks' text PDFs and Excel files at 99% field accuracy; every injected error caught.
 
@@ -52,13 +52,19 @@ Goal: three banks' text PDFs and Excel files at 99% field accuracy; every inject
 | 1.5 | Check runner with the four outcomes; value statuses (Verified, Needs a look, Check failed, Cannot be checked) | ✅ |
 | 1.6 | Ledger checks: balance chain, opening + moves = closing, dates in order and inside period, no duplicate rows, exactly one of debit/credit | ✅ |
 | 1.7 | Parser service: document model for text PDFs (pdfplumber) and Excel (openpyxl/xlrd) with stable IDs for words, lines, cells | ✅ (PDF + xlsx; xls, docx, Sheets ⬜) |
-| 1.8 | Layout profile format (data): fingerprint, header field regions, column map, row rules | ⬜ |
-| 1.9 | Profile reader: join multi-line narrations, carry tables over page breaks, drop repeated headers and page totals | ⬜ |
-| 1.10 | Fingerprinting and profile matching | ⬜ |
+| 1.8 | Layout profile format (data): identify text, header field labels, column map, row rules (`profiles/*.json`) | ✅ |
+| 1.9 | Profile reader: join multi-line narrations, carry tables over page breaks, drop repeated headers and page totals; PDFs and sheets; separate, signed or typed amount columns | ✅ |
+| 1.10 | Fingerprinting and profile matching (trusted beats candidate) | ✅ |
 | 1.11 | Hand-written profiles for 3 banks | ⬜ needs statements |
-| 1.12 | Grounding check: every value resolves to element IDs and matches the page verbatim | ⬜ |
-| 1.13 | Worker pipeline steps 1–9 for text files, end to end | ⬜ |
-| 1.14 | Error-injection test: mutate known answers, confirm every mutation is caught | ⬜ |
+| 1.12 | Grounding check: every value resolves to element IDs and matches the page verbatim | ✅ |
+| 1.13 | Worker pipeline for text files, end to end: upload → queue → parser → match → read → check → stored values (`pnpm smoke`) | ✅ (identify and quality gate are basic) |
+| 1.14 | Error-injection test: misread digits, swapped columns, lost and repeated rows injected into the page; every one caught, no silent errors (74 cases) | ✅ |
+
+**Test-set runner:** `pnpm synth` writes made-up statements; `pnpm testset:run` reads every test-set file through the
+parser and the code reader; `pnpm score` prints the measures.
+
+**Finding from 1.14:** the plan's one-paisa tolerance let a misread last digit (5 for 6) pass silently.
+Arithmetic checks are now exact by default (`checks.money_tolerance_paise` = 0, migration 002).
 
 **Exit test:** the 3 banks' text PDFs and Excel files score ≥ 99% field accuracy; 100% of injected
 errors are flagged as anything but Verified.

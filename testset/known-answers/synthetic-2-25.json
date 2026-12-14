@@ -1,0 +1,192 @@
+{
+  "id": "synthetic-2-25",
+  "file": "synthetic-2-25.pdf",
+  "issuer": "Synthetic Bank",
+  "fileKind": "pdf_text",
+  "documentType": "bank_statement",
+  "fields": {
+    "account_number": "000012345678",
+    "ifsc": "SYNB0001234",
+    "period_from": "2024-04-01",
+    "period_to": "2024-04-30",
+    "opening_balance": 1000000,
+    "closing_balance": 18333779
+  },
+  "rows": [
+    {
+      "date": "2024-04-01",
+      "narration": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+      "debit": null,
+      "credit": 1844898,
+      "balance": 2844898
+    },
+    {
+      "date": "2024-04-02",
+      "narration": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+      "debit": null,
+      "credit": 2972599,
+      "balance": 5817497
+    },
+    {
+      "date": "2024-04-03",
+      "narration": "UPI/CR/412311112222/REFUND",
+      "debit": null,
+      "credit": 473917,
+      "balance": 6291414
+    },
+    {
+      "date": "2024-04-04",
+      "narration": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+      "debit": null,
+      "credit": 1894366,
+      "balance": 8185780
+    },
+    {
+      "date": "2024-04-05",
+      "narration": "POS 4123XXXXXXXX1234 FUEL STATION",
+      "debit": 427506,
+      "credit": null,
+      "balance": 7758274
+    },
+    {
+      "date": "2024-04-06",
+      "narration": "UPI/DR/412345678901/GROCER MART/YESB/grocer@okbank",
+      "debit": 478251,
+      "credit": null,
+      "balance": 7280023
+    },
+    {
+      "date": "2024-04-07",
+      "narration": "IMPS/P2A/412398765432/RENT APRIL",
+      "debit": 13425,
+      "credit": null,
+      "balance": 7266598
+    },
+    {
+      "date": "2024-04-09",
+      "narration": "ATM WDL MG ROAD",
+      "debit": 255944,
+      "credit": null,
+      "balance": 7010654
+    },
+    {
+      "date": "2024-04-10",
+      "narration": "INT.PD:01-04-2024 TO 30-04-2024",
+      "debit": 449467,
+      "credit": null,
+      "balance": 6561187
+    },
+    {
+      "date": "2024-04-11",
+      "narration": "IMPS/P2A/412398765432/RENT APRIL",
+      "debit": null,
+      "credit": 601230,
+      "balance": 7162417
+    },
+    {
+      "date": "2024-04-12",
+      "narration": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+      "debit": null,
+      "credit": 590550,
+      "balance": 7752967
+    },
+    {
+      "date": "2024-04-13",
+      "narration": "UPI/DR/412345678901/GROCER MART/YESB/grocer@okbank",
+      "debit": 315983,
+      "credit": null,
+      "balance": 7436984
+    },
+    {
+      "date": "2024-04-14",
+      "narration": "ATM WDL MG ROAD",
+      "debit": 358780,
+      "credit": null,
+      "balance": 7078204
+    },
+    {
+      "date": "2024-04-16",
+      "narration": "ACH D- INSURANCE PREMIUM 88812",
+      "debit": 198618,
+      "credit": null,
+      "balance": 6879586
+    },
+    {
+      "date": "2024-04-17",
+      "narration": "ACH D- INSURANCE PREMIUM 88812",
+      "debit": 519755,
+      "credit": null,
+      "balance": 6359831
+    },
+    {
+      "date": "2024-04-18",
+      "narration": "UPI/CR/412311112222/REFUND",
+      "debit": null,
+      "credit": 3463482,
+      "balance": 9823313
+    },
+    {
+      "date": "2024-04-19",
+      "narration": "UPI/CR/412311112222/REFUND",
+      "debit": null,
+      "credit": 3720376,
+      "balance": 13543689
+    },
+    {
+      "date": "2024-04-20",
+      "narration": "ATM WDL MG ROAD",
+      "debit": null,
+      "credit": 3561759,
+      "balance": 17105448
+    },
+    {
+      "date": "2024-04-21",
+      "narration": "INT.PD:01-04-2024 TO 30-04-2024",
+      "debit": 140551,
+      "credit": null,
+      "balance": 16964897
+    },
+    {
+      "date": "2024-04-23",
+      "narration": "POS 4123XXXXXXXX1234 FUEL STATION",
+      "debit": 5903,
+      "credit": null,
+      "balance": 16958994
+    },
+    {
+      "date": "2024-04-24",
+      "narration": "UPI/DR/412345678901/GROCER MART/YESB/grocer@okbank",
+      "debit": 267228,
+      "credit": null,
+      "balance": 16691766
+    },
+    {
+      "date": "2024-04-25",
+      "narration": "ATM WDL MG ROAD",
+      "debit": 395618,
+      "credit": null,
+      "balance": 16296148
+    },
+    {
+      "date": "2024-04-26",
+      "narration": "ACH D- INSURANCE PREMIUM 88812",
+      "debit": 584942,
+      "credit": null,
+      "balance": 15711206
+    },
+    {
+      "date": "2024-04-27",
+      "narration": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+      "debit": null,
+      "credit": 3070287,
+      "balance": 18781493
+    },
+    {
+      "date": "2024-04-28",
+      "narration": "UPI/DR/412345678901/GROCER MART/YESB/grocer@okbank",
+      "debit": 447714,
+      "credit": null,
+      "balance": 18333779
+    }
+  ]
+}

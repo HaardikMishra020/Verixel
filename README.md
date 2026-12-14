@@ -20,6 +20,8 @@ what it cannot prove. Indian bank statements are the first document type.
 | `services/parser` | Python FastAPI parser: document model with stable element IDs |
 | `db/migrations` | PostgreSQL schema |
 | `testset` | Known answers and the scorer's inputs (real statement files are git-ignored) |
+| `profiles` | Hand-written layout profiles (data), synced into the database by the worker |
+| `scripts` | `e2e-smoke.mjs`: end-to-end smoke test |
 
 ## Run it
 
@@ -47,6 +49,9 @@ python -m venv .venv && .venv/Scripts/pip install -e ".[dev]"   # bin/ on Linux/
 
 ```sh
 pnpm --filter @verixel/core test     # types, checks, statuses, scorer
-pnpm score                           # test-set run over testset/
+pnpm synth                           # write made-up statements and the synthetic profile
+pnpm testset:run                     # read testset/files through the parser + code reader (parser must be running)
+pnpm score                           # score testset/outputs against known answers
+pnpm smoke                           # end to end: API + worker + parser + Postgres/Redis/S3
 cd services/parser && .venv/Scripts/pytest -q
 ```

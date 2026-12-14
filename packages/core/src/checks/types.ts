@@ -25,10 +25,15 @@ export interface CheckResult {
 }
 
 export interface CheckSettings {
+  /**
+   * Allowed difference in arithmetic checks. Zero by default: printed amounts are exact, and the
+   * error-injection test showed a one-paisa tolerance lets a misread last digit (5 for 6) pass
+   * silently. Raise it only for a layout that prints rounded computed values.
+   */
   tolerancePaise: number;
 }
 
-export const DEFAULT_CHECK_SETTINGS: CheckSettings = { tolerancePaise: 1 };
+export const DEFAULT_CHECK_SETTINGS: CheckSettings = { tolerancePaise: 0 };
 
 export type CheckFn = (
   doc: ExtractedDocument,

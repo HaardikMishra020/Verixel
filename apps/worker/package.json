@@ -8,14 +8,19 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "start": "node dist/main.js",
-    "test": "echo \"worker: no tests yet\""
+    "test": "echo \"worker: no tests yet\"",
+    "testset:run": "tsx src/testset.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@verixel/core": "workspace:*",
-    "bullmq": "^6.7.14"
+    "bullmq": "^6.7.14",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }

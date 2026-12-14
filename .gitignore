@@ -13,3 +13,5 @@ testset/files/*
 !testset/files/.gitkeep
 coverage/
 *.egg-info/
+testset/outputs/*
+!testset/outputs/synthetic-001.json

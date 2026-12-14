@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { Db } from "../db/db";
 import { Storage } from "../storage/storage";
+import { PipelineQueue } from "../queue/pipeline-queue";
 
 export interface FileRow {
   id: string;
@@ -24,7 +25,7 @@ export function sniffKind(buf: Buffer, name: string): string | null {
 
 @Injectable()
 export class FilesService {
-  constructor(private readonly db: Db, private readonly storage: Storage) {}
+  constructor(private readonly db: Db, private readonly storage: Storage, private readonly queue: PipelineQueue) {}
 
   /** Store the original unchanged with its hash. A duplicate upload is linked to the earlier one. */
   async upload(buf: Buffer, originalName: string, mimeType: string | undefined, uploadedBy: string | null) {
@@ -40,7 +41,10 @@ export class FilesService {
        values ($1,$2,$3,$4,$5,$6,$7,$8)
        returning id, sha256, original_name, kind, size_bytes, duplicate_of, created_at`,
       [sha256, originalName, kind, mimeType ?? null, buf.length, storageKey, earlier?.id ?? null, uploadedBy]);
-    return { file: row };
+    // Every upload becomes one logical document and goes to the pipeline.
+    const [doc] = await this.db.query<{ id: string }>("insert into documents (file_id) values ($1) returning id", [row.id]);
+    await this.queue.enqueue(doc.id);
+    return { file: { ...row, document_id: doc.id } };
   }
 
   list(limit = 100) {

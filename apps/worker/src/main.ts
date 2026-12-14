@@ -1,33 +1,41 @@
-import { Queue, Worker } from "bullmq";
-import { STEPS, type PipelineJob, type Step, type StepHandler } from "./pipeline.js";
+import { Worker } from "bullmq";
+import { pool } from "./db.js";
+import { STEPS } from "./pipeline.js";
+import { processDocument, type ProcessJob } from "./process.js";
+import { syncDefinitionsAndProfiles } from "./sync.js";
 
-const connection = { url: process.env.REDIS_URL ?? "redis://localhost:6379" };
 export const QUEUE = "pipeline";
+const connection = { url: process.env.REDIS_URL ?? "redis://localhost:6379" };
 
-/** Steps are filled in phase by phase (docs/PHASES.md). Unbuilt steps stop the job visibly. */
-const handlers: Partial<Record<Step, StepHandler>> = {
-  intake: async () => ({ next: "identify" }),
-};
+const synced = await syncDefinitionsAndProfiles();
+console.log(`synced definitions and ${synced} hand-written profile(s)`);
 
-const queue = new Queue<PipelineJob & { step: Step }>(QUEUE, { connection });
-
-const worker = new Worker<PipelineJob & { step: Step }>(
+const worker = new Worker<ProcessJob>(
   QUEUE,
   async (job) => {
-    const handler = handlers[job.data.step];
-    if (!handler) return { stopped: job.data.step, reason: "step not built yet" };
-    const r = await handler(job.data);
-    if (r.next !== "done" && r.next !== "stop") {
-      await queue.add(r.next, { ...job.data, step: r.next }, { attempts: 3, backoff: { type: "exponential", delay: 2000 } });
+    try {
+      await processDocument(job.data);
+    } catch (e) {
+      // Last attempt: mark the document failed so it never sits in "processing".
+      if (job.attemptsMade + 1 >= (job.opts.attempts ?? 1)) {
+        await pool.query("update documents set status = 'failed', decline_reason = $2, updated_at = now() where id = $1",
+          [job.data.documentId, String((e as Error).message).slice(0, 500)]);
+      }
+      throw e;
     }
-    return r;
   },
   { connection, concurrency: Number(process.env.WORKER_CONCURRENCY ?? 4) },
 );
 
-worker.on("failed", (job, err) => console.error(`step ${job?.data.step} failed for file ${job?.data.fileId}: ${err.message}`));
-console.log(`Verixel worker listening on queue "${QUEUE}" · steps: ${STEPS.join(" → ")}`);
+let lastError = 0;
+worker.on("error", (err) => {
+  // Connection errors repeat many times a second; log at most one every 10 seconds.
+  if (Date.now() - lastError > 10_000) { lastError = Date.now(); console.error(`worker error: ${err.message}`); }
+});
+worker.on("completed", (job) => console.log(`document ${job.data.documentId} processed`));
+worker.on("failed", (job, err) => console.error(`document ${job?.data.documentId} failed: ${err.message}`));
+console.log(`Verixel worker on queue "${QUEUE}" · pipeline: ${STEPS.join(" → ")}`);
 
-const shutdown = async () => { await worker.close(); await queue.close(); process.exit(0); };
+const shutdown = async () => { await worker.close(); await pool.end(); process.exit(0); };
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);

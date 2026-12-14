@@ -158,3 +158,19 @@ export function scoreSet(scores: DocumentScore[]): SetScore {
     byFileKind: group((d) => d.fileKind),
   };
 }
+
+/** Turn an extracted document and its statuses into the scorer's output format. */
+export function toExtractionOutput(
+  id: string,
+  doc: { fields: Record<string, { value: unknown }>; rows: Record<string, { value: unknown }>[] },
+  statuses: Map<string, { status: ValueStatus }>,
+): ExtractionOutput {
+  const plain = (v: unknown): Plain => (typeof v === "string" || typeof v === "number" ? v : null);
+  return {
+    id,
+    fields: Object.fromEntries(Object.entries(doc.fields).map(([k, v]) => [k, {
+      value: plain(v.value), status: statuses.get(`field:${k}`)?.status ?? "cannot_check" }])),
+    rows: doc.rows.map((row, i) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, {
+      value: plain(v.value), status: statuses.get(`row:${i}:${k}`)?.status ?? "cannot_check" }]))),
+  };
+}

@@ -1,0 +1,134 @@
+import { randomUUID } from "node:crypto";
+import {
+  allRefs, bankStatement, extractDocument, getValue, layoutProfileSchema, type DocumentModel, type LayoutProfile,
+} from "@verixel/core";
+import { pool, q } from "./db.js";
+import { fetchDocumentModel, PasswordRequiredError } from "./parser.js";
+import { getObject } from "./storage.js";
+
+export interface ProcessJob {
+  documentId: string;
+  password?: string;
+}
+
+/**
+ * One document through the text-file pipeline: intake → document model → match profile → read →
+ * check. Steps run in order inside one job; each is timed and logged on the document.
+ * Identify, quality gate, investigate, second reading and repairs arrive in later phases.
+ */
+export async function processDocument(job: ProcessJob) {
+  const steps: { step: string; ms: number; outcome: string }[] = [];
+  const timed = async <T>(step: string, fn: () => Promise<T>, outcome = "ok"): Promise<T> => {
+    const t = Date.now();
+    const r = await fn();
+    steps.push({ step, ms: Date.now() - t, outcome });
+    return r;
+  };
+  const finish = (status: string, extra: Record<string, unknown> = {}) =>
+    q(`update documents set status = $2, steps = $3, decline_reason = $4, notes = $5, summary = $6,
+         matched_profile_id = $7, fingerprint = $8, updated_at = now() where id = $1`,
+      [job.documentId, status, JSON.stringify(steps), extra.reason ?? null, extra.notes ?? [],
+       extra.summary ? JSON.stringify(extra.summary) : null, extra.profileId ?? null, extra.fingerprint ?? null]);
+
+  await q("update documents set status = 'processing', updated_at = now() where id = $1", [job.documentId]);
+  const [doc] = await q<{ file_id: string; storage_key: string; original_name: string }>(
+    `select d.file_id, f.storage_key, f.original_name from documents d join files f on f.id = d.file_id where d.id = $1`,
+    [job.documentId]);
+  if (!doc) throw new Error(`document ${job.documentId} not found`);
+
+  const bytes = await timed("intake", () => getObject(doc.storage_key));
+  let model: DocumentModel;
+  try {
+    model = await timed("document_model", () => fetchDocumentModel(bytes, doc.original_name, job.password));
+  } catch (e) {
+    if (e instanceof PasswordRequiredError) {
+      await q("update files set has_password = true where id = $1", [doc.file_id]);
+      return finish("failed", { reason: "password required" });
+    }
+    throw e;
+  }
+  await timed("store_pages", () => storePages(doc.file_id, job.documentId, model));
+
+  const profiles = await loadProfiles();
+  const run = await timed("read_and_check", async () => extractDocument(model, profiles.map((p) => p.profile), bankStatement));
+  if (run.outcome === "declined") return finish("declined", { reason: run.reason, notes: run.notes });
+  if (run.outcome === "new_layout") return finish("in_review", { reason: `new layout: ${run.reason}`, notes: run.notes });
+
+  await timed("store_values", () => storeValues(job.documentId, run));
+  const profileId = profiles.find((p) => p.profile.id === run.profile.id)?.id;
+  return finish("in_review", { notes: run.notes, summary: run.summary, profileId, fingerprint: run.fingerprint });
+}
+
+async function loadProfiles(): Promise<{ id: string; profile: LayoutProfile }[]> {
+  const rows = await q<{ id: string; profile: unknown; state: LayoutProfile["state"] }>(
+    "select id, profile, state from layout_profiles where state <> 'retired'");
+  // The table's state is the source of truth: a person may have promoted or demoted the profile.
+  return rows.map((r) => ({ id: r.id, profile: { ...layoutProfileSchema.parse(r.profile), state: r.state } }));
+}
+
+async function storePages(fileId: string, documentId: string, model: DocumentModel) {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query("delete from pages where file_id = $1", [fileId]);
+    for (const p of model.pages) {
+      const { rows: [page] } = await client.query<{ id: string }>(
+        `insert into pages (file_id, document_id, page_number, page_kind, text_layer_trust, width, height, quality_detail)
+         values ($1,$2,$3,'statement',$4,$5,$6,$7) returning id`,
+        [fileId, documentId, p.number, p.text_layer, p.width ?? null, p.height ?? null,
+         JSON.stringify({ text_layer_notes: p.text_layer_notes ?? [] })]);
+      const els = p.elements;
+      if (!els.length) continue;
+      await client.query(
+        `insert into elements (page_id, id, kind, text, x0, y0, x1, y1, row_index, col_index, children, source)
+         select $1, id, kind, text, x0, y0, x1, y1, row_index, col_index, children_json::text[], source
+         from unnest($2::text[], $3::text[], $4::text[], $5::real[], $6::real[], $7::real[], $8::real[],
+                     $9::int[], $10::int[], $11::text[], $12::text[])
+           as t(id, kind, text, x0, y0, x1, y1, row_index, col_index, children_json, source)`,
+        [page!.id, els.map((e) => e.id), els.map((e) => e.kind), els.map((e) => e.text),
+         els.map((e) => e.x0 ?? null), els.map((e) => e.y0 ?? null), els.map((e) => e.x1 ?? null), els.map((e) => e.y1 ?? null),
+         els.map((e) => e.row ?? null), els.map((e) => e.col ?? null),
+         els.map((e) => (e.children?.length ? `{${e.children.join(",")}}` : null)), els.map((e) => e.source)]);
+    }
+    await client.query("commit");
+  } catch (e) {
+    await client.query("rollback");
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+async function storeValues(documentId: string, run: Extract<ReturnType<typeof extractDocument>, { outcome: "read" }>) {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query("delete from extracted_values where document_id = $1", [documentId]);
+    await client.query("delete from check_results where document_id = $1", [documentId]);
+    const refs = allRefs(run.doc);
+    const vals = refs.map((ref) => getValue(run.doc, ref)!);
+    await client.query(
+      `insert into extracted_values (document_id, value_ref, raw_text, value, grounding, grounding_page, status, status_reason, read_by)
+       select $1, ref, raw, val::jsonb, coalesce(string_to_array(grounding, ' '), '{}'), page, status, reason, $9
+       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::text[])
+         as t(ref, raw, val, grounding, page, status, reason)`,
+      [documentId, refs, vals.map((v) => v.raw ?? null), vals.map((v) => JSON.stringify(v.value ?? null)),
+       vals.map((v) => v.grounding.join(" ") || null), vals.map((v) => v.page ?? null),
+       refs.map((r) => run.statuses.get(r)!.status), refs.map((r) => run.statuses.get(r)!.reason),
+       `profile:${run.profile.id}`]);
+    const runId = randomUUID();
+    const rs = run.results;
+    await client.query(
+      `insert into check_results (document_id, run_id, check_id, outcome, covers, location, message)
+       select $1, $2, check_id, outcome, coalesce(string_to_array(covers, ' '), '{}'), loc::jsonb, message
+       from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[]) as t(check_id, outcome, covers, loc, message)`,
+      [documentId, runId, rs.map((r) => r.checkId), rs.map((r) => r.outcome), rs.map((r) => r.covers.join(" ") || null),
+       rs.map((r) => (r.location ? JSON.stringify(r.location) : null)), rs.map((r) => r.message ?? null)]);
+    await client.query("commit");
+  } catch (e) {
+    await client.query("rollback");
+    throw e;
+  } finally {
+    client.release();
+  }
+}

@@ -64,10 +64,12 @@ describe("ledger checks catch errors", () => {
     expect(statuses.get("row:0:balance")?.reason).toBe("balance chain breaks here: expected 23,121.13, read 23,552.15");
   });
 
-  it("allows a one-paisa rounding difference", () => {
+  it("catches a one-paisa difference by default, and allows it only when tolerance is set", () => {
     const doc = good();
     doc.rows[0]!.balance!.value = 1_500_001;
-    expect(run(doc).statuses.get("row:0:balance")?.status).not.toBe("check_failed");
+    expect(run(doc).statuses.get("row:0:balance")?.status).toBe("check_failed");
+    const lenient = runChecks(doc, bankStatement, { tolerancePaise: 1 });
+    expect(computeStatuses(doc, lenient).get("row:0:balance")?.status).not.toBe("check_failed");
   });
 
   it("flags dates outside the period and out of order", () => {

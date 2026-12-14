@@ -7,6 +7,7 @@ COPY packages/core/package.json packages/core/
 RUN pnpm install --frozen-lockfile --filter @verixel/worker...
 COPY packages/core packages/core
 COPY apps/worker apps/worker
+COPY profiles profiles
 RUN pnpm --filter @verixel/core build && pnpm --filter @verixel/worker build
 WORKDIR /repo/apps/worker
 CMD ["node", "dist/main.js"]
