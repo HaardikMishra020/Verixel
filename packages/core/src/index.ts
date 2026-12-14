@@ -20,3 +20,4 @@ export * from "./testing/inject.js";
 export * from "./testing/pdf.js";
 export * from "./extract.js";
 export * from "./recheck.js";
+export * from "./profile/mapping.js";

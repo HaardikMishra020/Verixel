@@ -4,16 +4,22 @@ import { STATUS, type Status } from "../../lib/format";
 
 export interface PageBox { ref: string; status: Status; page: number; x0: number; y0: number; x1: number; y1: number }
 
+export interface Word { id: string; text: string; page: number; x0: number; y0: number; x1: number; y1: number }
+
 /**
  * The page as the reader saw it: the original PDF rendered with PDF.js, and a box over every
  * extracted value (positions are PDF points from the top-left, as the parser reports them).
  */
-export function PdfPane({ url, pages, boxes, selected, onSelect }: {
+export function PdfPane({ url, pages, boxes, selected, onSelect, words, pickedWords, onPickWord }: {
   url: string;
   pages: { number: number; width: number | null; height: number | null }[];
   boxes: PageBox[];
   selected: string | null;
   onSelect: (ref: string) => void;
+  /** Map mode: every word is clickable, so a reviewer can pick header labels off the page. */
+  words?: Word[];
+  pickedWords?: Set<string>;
+  onPickWord?: (w: Word) => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -71,7 +77,16 @@ export function PdfPane({ url, pages, boxes, selected, onSelect }: {
         return (
           <div key={p.number} className="page" style={{ width, height: (p.height ?? 842) * scale }}>
             <canvas ref={(c) => { if (c) canvases.current.set(p.number, c); }} />
-            {boxes.filter((b) => b.page === p.number).map((b) => (
+            {words?.filter((w) => w.page === p.number).map((w) => (
+              <button
+                key={w.id}
+                className={`word ${pickedWords?.has(w.id) ? "picked" : ""}`}
+                title={w.text}
+                style={{ left: w.x0 * scale - 1, top: w.y0 * scale - 1, width: (w.x1 - w.x0) * scale + 2, height: (w.y1 - w.y0) * scale + 2 }}
+                onClick={() => onPickWord?.(w)}
+              />
+            ))}
+            {!words && boxes.filter((b) => b.page === p.number).map((b) => (
               <button
                 key={b.ref}
                 data-ref={b.ref}

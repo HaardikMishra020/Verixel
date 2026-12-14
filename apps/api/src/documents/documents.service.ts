@@ -11,7 +11,7 @@ import type { User } from "../auth/auth.service";
 
 const def = bankStatement;
 
-interface DocRow {
+export interface DocRow {
   id: string;
   status: string;
   file_id: string;
@@ -40,7 +40,7 @@ export class DocumentsService {
 
   // ── Loading ──────────────────────────────────────────────────────────────
 
-  private async loadDoc(id: string, client?: PoolClient): Promise<DocRow> {
+  async loadDoc(id: string, client?: PoolClient): Promise<DocRow> {
     const run = client ? client.query.bind(client) : this.db.pool.query.bind(this.db.pool);
     const { rows: [doc] } = await run(
       `select d.*, f.original_name, f.kind, f.sha256, f.storage_key, f.mime_type,
@@ -56,11 +56,13 @@ export class DocumentsService {
     const { rows } = await run(
       `select distinct on (value_ref) id, value_ref, value_version, raw_text, value, grounding, grounding_page,
               status, status_reason, read_by, flags
-       from extracted_values where document_id = $1 order by value_ref, value_version desc`, [id]);
+       from extracted_values
+       where document_id = $1 and read_no = (select read_no from documents where id = $1)
+       order by value_ref, value_version desc`, [id]);
     return rows as ValueRow[];
   }
 
-  private async loadModel(doc: DocRow): Promise<DocumentModel> {
+  async loadModel(doc: DocRow): Promise<DocumentModel> {
     const pages = await this.db.query<StoredPage & { id: string }>(
       `select id, page_number, width, height, text_layer_trust from pages where file_id = $1 order by page_number`, [doc.file_id]);
     const els = await this.db.query<Element & { page_id: string; row_index: number | null; col_index: number | null }>(
@@ -206,9 +208,9 @@ export class DocumentsService {
 
     return this.tx(async (client) => {
       await client.query(
-        `insert into extracted_values (document_id, value_ref, value_version, raw_text, value, grounding, grounding_page,
+        `insert into extracted_values (document_id, read_no, value_ref, value_version, raw_text, value, grounding, grounding_page,
                                        status, status_reason, read_by, flags)
-         values ($1,$2,$3,$4,$5,$6,$7,'needs_look','corrected; checks pending',$8,'{}')`,
+         values ($1,(select read_no from documents where id = $1),$2,$3,$4,$5,$6,$7,'needs_look','corrected; checks pending',$8,'{}')`,
         [id, input.value_ref, (prevRow?.value_version ?? 0) + 1, r.value.raw ?? null, JSON.stringify(r.value.value ?? null),
          r.value.grounding, r.value.page ?? null, `correction:${user.email}`]);
       await client.query(

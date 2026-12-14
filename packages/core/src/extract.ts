@@ -33,6 +33,8 @@ export function extractDocument(
   profiles: LayoutProfile[],
   def: DocumentTypeDefinition = bankStatement,
   settings: CheckSettings = DEFAULT_CHECK_SETTINGS,
+  /** Read with this profile instead of matching one (a reviewer mapped the layout by hand). */
+  forceProfile?: LayoutProfile,
 ): ExtractionRun {
   const notes: string[] = [];
   if (model.kind === "image" || model.pages.every((p) => p.text_layer === "none")) {
@@ -41,7 +43,9 @@ export function extractDocument(
   for (const p of model.pages) {
     if (p.text_layer === "distrusted") notes.push(`page ${p.number}: text layer distrusted (${(p.text_layer_notes ?? []).join("; ")})`);
   }
-  const match = matchProfile(model, profiles, def.name);
+  const match = forceProfile
+    ? { profile: forceProfile, fingerprint: null as string | null }
+    : matchProfile(model, profiles, def.name);
   if (!match) return { outcome: "new_layout", reason: "no saved layout profile fits this document", notes };
 
   const read = readWithProfile(model, match.profile, def);

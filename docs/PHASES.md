@@ -83,12 +83,12 @@ Goal: a reviewer clears a flagged statement in under 5 minutes; every correction
 | 2.3 | Status summary bar, colour + icon per status, worst-first keyboard navigation (j/k, e, Esc) ✅ |
 | 2.4 | One-line "why" message per flagged value ✅ |
 | 2.5 | Edit a value (must be found on the page, or "not on the page" with a reason) ✅ |
-| 2.6 | Map on the page: box a region or assign a column → profile correction → re-read ⬜ |
+| 2.6 | Map on the page: pick header labels off the page, assign them to columns and fields, preview what the mapping reads and which checks fail → saved as a new **candidate** layout (never edits one in place) → re-read. Each read is numbered; earlier reads are kept ✅ |
 | 2.7 | Checks re-run on every change; cascade visible ("5 values changed status · 5 now Verified") ✅ |
 | 2.8 | Approval: blocked on Check failed unless accepted with reason; locks values; records versions ✅ |
 | 2.9 | Excel and CSV export (released on approval) ✅ |
 | 2.10 | Value versions and the `corrections` audit trail ✅ |
-| 2.11 | "Report a problem" button ⬜; end-to-end smoke test (API level, `pnpm smoke`) ✅, browser-level ⬜ |
+| 2.11 | "Report a problem" button (note + page + selected value; admin list at `GET /problems`) ✅; end-to-end smoke test (API level, `pnpm smoke`) ✅, browser-level ⬜ |
 
 ## Phase 3 — AI on new layouts ⬜
 

@@ -9,6 +9,8 @@ import { FilesService } from "./files/files.service";
 import { Storage } from "./storage/storage";
 import { DocumentsController } from "./documents/documents.controller";
 import { DocumentsService } from "./documents/documents.service";
+import { LayoutService } from "./documents/layout.service";
+import { ProblemsController } from "./documents/problems.controller";
 import { PipelineQueue } from "./queue/pipeline-queue";
 
 @Controller()
@@ -24,7 +26,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, AuthController, FilesController, DocumentsController],
-  providers: [Db, Storage, PipelineQueue, FilesService, DocumentsService, AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+  controllers: [HealthController, AuthController, FilesController, DocumentsController, ProblemsController],
+  providers: [Db, Storage, PipelineQueue, FilesService, DocumentsService, LayoutService, AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

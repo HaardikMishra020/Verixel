@@ -6,12 +6,14 @@ import { STATUS, type Status } from "../../lib/format";
 interface Cell { id: string; text: string; row: number | null; col: number | null }
 
 /** Spreadsheets and Word files have no page image: show their cells, with extracted values marked. */
-export function SheetPane({ docId, pages, cellStatus, selectedCells, onSelectCell }: {
+export function SheetPane({ docId, pages, cellStatus, selectedCells, onSelectCell, onPickCell }: {
   docId: string;
   pages: { number: number }[];
   cellStatus: Map<string, { ref: string; status: Status }>;
   selectedCells: Set<string>;
   onSelectCell: (ref: string) => void;
+  /** Map mode: any cell can be picked as a label. */
+  onPickCell?: (cell: { id: string; text: string }) => void;
 }) {
   const [cells, setCells] = useState<Record<number, Cell[]>>({});
   useEffect(() => {
@@ -43,7 +45,7 @@ export function SheetPane({ docId, pages, cellStatus, selectedCells, onSelectCel
                       return (
                         <td key={c} data-ref={v?.ref}
                             className={`${v ? `cellv ${STATUS[v.status].cls}` : ""} ${cell && selectedCells.has(cell.id) ? "sel" : ""}`}
-                            onClick={() => v && onSelectCell(v.ref)}>
+                            onClick={() => (onPickCell ? cell && onPickCell(cell) : v && onSelectCell(v.ref))}>
                           {cell?.text}
                         </td>
                       );

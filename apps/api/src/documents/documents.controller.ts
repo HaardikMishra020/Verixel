@@ -5,10 +5,15 @@ import { PipelineQueue } from "../queue/pipeline-queue";
 import type { AuthedRequest } from "../auth/auth.guard";
 import { DocumentsService } from "./documents.service";
 import { toCsv, toXlsx } from "./export";
+import { LayoutService } from "./layout.service";
+import type { LayoutMapping } from "@verixel/core";
 
 @Controller("documents")
 export class DocumentsController {
-  constructor(private readonly db: Db, private readonly queue: PipelineQueue, private readonly docs: DocumentsService) {}
+  constructor(
+    private readonly db: Db, private readonly queue: PipelineQueue,
+    private readonly docs: DocumentsService, private readonly layout: LayoutService,
+  ) {}
 
   @Get()
   list() {
@@ -50,6 +55,22 @@ export class DocumentsController {
   approve(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest,
           @Body() body: { accepted?: { value_ref: string; reason: string }[] }) {
     return this.docs.approve(id, req.user, body?.accepted ?? []);
+  }
+
+  /** Map on the page: the current mapping, a preview of a new one, or save it and re-read. */
+  @Get(":id/layout")
+  getLayout(@Param("id", ParseUUIDPipe) id: string) {
+    return this.layout.get(id);
+  }
+
+  @Post(":id/layout/preview")
+  previewLayout(@Param("id", ParseUUIDPipe) id: string, @Body() body: LayoutMapping) {
+    return this.layout.preview(id, body);
+  }
+
+  @Post(":id/layout")
+  saveLayout(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest, @Body() body: LayoutMapping) {
+    return this.layout.save(id, req.user, body);
   }
 
   @Get(":id/export.csv")

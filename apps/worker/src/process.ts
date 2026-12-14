@@ -9,6 +9,8 @@ import { getObject } from "./storage.js";
 export interface ProcessJob {
   documentId: string;
   password?: string;
+  /** Read with this layout profile (layout_profiles.id) instead of matching one. */
+  profileId?: string;
 }
 
 /**
@@ -50,12 +52,15 @@ export async function processDocument(job: ProcessJob) {
   await timed("store_pages", () => storePages(doc.file_id, job.documentId, model));
 
   const profiles = await loadProfiles();
-  const run = await timed("read_and_check", async () => extractDocument(model, profiles.map((p) => p.profile), bankStatement));
+  const forced = job.profileId ? profiles.find((p) => p.id === job.profileId) : undefined;
+  if (job.profileId && !forced) return finish("failed", { reason: "the chosen layout profile is retired or missing" });
+  const run = await timed("read_and_check", async () =>
+    extractDocument(model, profiles.map((p) => p.profile), bankStatement, undefined, forced?.profile));
   if (run.outcome === "declined") return finish("declined", { reason: run.reason, notes: run.notes });
   if (run.outcome === "new_layout") return finish("in_review", { reason: `new layout: ${run.reason}`, notes: run.notes });
 
   await timed("store_values", () => storeValues(job.documentId, run));
-  const profileId = profiles.find((p) => p.profile.id === run.profile.id)?.id;
+  const profileId = forced?.id ?? profiles.find((p) => p.profile.id === run.profile.id)?.id;
   return finish("in_review", { notes: run.notes, summary: run.summary, profileId, fingerprint: run.fingerprint });
 }
 
@@ -103,20 +108,23 @@ async function storeValues(documentId: string, run: Extract<ReturnType<typeof ex
   const client = await pool.connect();
   try {
     await client.query("begin");
-    await client.query("delete from extracted_values where document_id = $1", [documentId]);
+    // A new read never overwrites an earlier one: it gets the next read number.
+    const { rows: [d] } = await client.query<{ read_no: number }>(
+      "update documents set read_no = read_no + 1 where id = $1 returning read_no", [documentId]);
+    const readNo = d!.read_no;
     await client.query("delete from check_results where document_id = $1", [documentId]);
     const refs = allRefs(run.doc);
     const vals = refs.map((ref) => getValue(run.doc, ref)!);
     await client.query(
-      `insert into extracted_values (document_id, value_ref, raw_text, value, grounding, grounding_page, status, status_reason, read_by, flags)
-       select $1, ref, raw, val::jsonb, coalesce(string_to_array(grounding, ' '), '{}'), page, status, reason, $9,
+      `insert into extracted_values (document_id, read_no, value_ref, raw_text, value, grounding, grounding_page, status, status_reason, read_by, flags)
+       select $1, $11, ref, raw, val::jsonb, coalesce(string_to_array(grounding, ' '), '{}'), page, status, reason, $9,
               coalesce(string_to_array(flags, ' '), '{}')
        from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::text[], $10::text[])
          as t(ref, raw, val, grounding, page, status, reason, flags)`,
       [documentId, refs, vals.map((v) => v.raw ?? null), vals.map((v) => JSON.stringify(v.value ?? null)),
        vals.map((v) => v.grounding.join(" ") || null), vals.map((v) => v.page ?? null),
        refs.map((r) => run.statuses.get(r)!.status), refs.map((r) => run.statuses.get(r)!.reason),
-       `profile:${run.profile.id}`, vals.map((v) => v.flags?.join(" ") || null)]);
+       `profile:${run.profile.id}`, vals.map((v) => v.flags?.join(" ") || null), readNo]);
     const runId = randomUUID();
     const rs = run.results;
     await client.query(

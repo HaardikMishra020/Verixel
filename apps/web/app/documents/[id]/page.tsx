@@ -3,7 +3,8 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, AuthError, postJson } from "../../lib/api";
 import { display, label, MONEY, STATUS, type Status } from "../../lib/format";
 import { SignInNotice } from "../../session";
-import { PdfPane, type PageBox } from "./PdfPane";
+import { MapPanel } from "./MapPanel";
+import { PdfPane, type PageBox, type Word } from "./PdfPane";
 import { SheetPane } from "./SheetPane";
 
 interface Value {
@@ -20,7 +21,8 @@ interface View {
   pages: { number: number; width: number | null; height: number | null }[];
   fields: Record<string, Value>;
   rows: Record<string, Value>[];
-  corrections: { value_ref: string; from_value: { raw: string | null }; to_value: { raw: string | null }; reason: string | null; corrected_by: string; created_at: string }[];
+  corrections: { value_ref: string | null; method: string; from_value: { raw?: string | null; profile?: string } | null;
+                 to_value: { raw?: string | null; issuer?: string } | null; reason: string | null; corrected_by: string; created_at: string }[];
   approval: { approved_by: string; created_at: string; accepted_failures: { value_ref: string; reason: string }[] } | null;
 }
 
@@ -35,12 +37,37 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [approving, setApproving] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  /** Map mode: the page's words become clickable; picked words build a label. */
+  const [mapping, setMapping] = useState(false);
+  const [words, setWords] = useState<Word[] | null>(null);
+  const [picked, setPicked] = useState<Word[]>([]);
 
   const load = useCallback(async () => {
     try { setView(await api<View>(`/documents/${id}`)); }
     catch (e) { if (e instanceof AuthError) setSignedOut(true); else setError((e as Error).message); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+
+  // While a re-read is queued or running, poll until the document is back in review.
+  const busy = view && ["received", "processing"].includes(view.document.status);
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(load, 1500);
+    return () => clearInterval(t);
+  }, [busy, load]);
+
+  useEffect(() => {
+    if (!mapping || words || !view) return;
+    (async () => {
+      const out: Word[] = [];
+      for (const p of view.pages) {
+        const els = await api<(Word & { kind: string })[]>(`/documents/${id}/pages/${p.number}/elements`);
+        out.push(...els.filter((e) => e.kind === "word" && e.x0 !== null).map((e) => ({ ...e, page: p.number })));
+      }
+      setWords(out);
+    })().catch((e) => setError((e as Error).message));
+  }, [mapping, words, view, id]);
 
   const all = useMemo(() => {
     if (!view) return [] as Value[];
@@ -70,7 +97,7 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest("input, textarea")) return;
+      if ((e.target as HTMLElement)?.closest("input, textarea") || mapping || reporting) return;
       if (e.key === "j" || e.key === "n") { e.preventDefault(); step(1); }
       else if (e.key === "k" || e.key === "p") { e.preventDefault(); step(-1); }
       else if ((e.key === "e" || e.key === "Enter") && selected && !locked) { e.preventDefault(); setEditing(true); }
@@ -78,7 +105,7 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [step, selected, locked]);
+  }, [step, selected, locked, mapping, reporting]);
 
   if (signedOut) return <main><SignInNotice /></main>;
   if (error) return <main><p className="error">{error}</p></main>;
@@ -89,6 +116,10 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
   const cellStatus = new Map(all.flatMap((v) => v.grounding.map((g) => [g, { ref: v.value_ref, status: v.status }] as const)));
   const sel = selected ? byRef.get(selected) : undefined;
   const failedRefs = all.filter((v) => v.status === "check_failed").map((v) => v.value_ref);
+  // Picked words read left to right, top to bottom, as one label.
+  const pickedText = [...picked].sort((a, b) => a.page - b.page || Math.round(a.y0 - b.y0) || a.x0 - b.x0).map((w) => w.text).join(" ");
+  const togglePick = (w: Word) =>
+    setPicked((ps) => (ps.some((p) => p.id === w.id) ? ps.filter((p) => p.id !== w.id) : [...ps, w]));
 
   async function onSaved(changed: { ref: string; from: string; to: string }[]) {
     await load();
@@ -112,6 +143,11 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
           ))}
         </span>
         <span className="muted small kbd-hint" title="j / n: next to look at · k / p: previous · e: edit · Esc: close">j k e</span>
+        <button className="btn" onClick={() => setReporting(true)} title="tell us what went wrong here">Report a problem</button>
+        {!locked && !mapping && (
+          <button className="btn" onClick={() => { setMapping(true); setSelected(null); }}
+                  title="the columns or fields were read wrongly: name them on the page">Map layout</button>
+        )}
         {locked ? (
           <>
             <a className="btn" href={`/api/documents/${id}/export.xlsx`}>Excel</a>
@@ -126,12 +162,23 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
         <div className="notice ok">Approved by {view.approval.approved_by} on {new Date(view.approval.created_at).toLocaleString("en-IN")}. Values are locked.</div>
       )}
       {toast && <div className="toast">{toast}</div>}
+      {busy && <div className="notice">Reading the document again…</div>}
 
       <div className="panes">
         {d.kind === "pdf"
-          ? <PdfPane url={`/api/documents/${id}/file`} pages={view.pages} boxes={boxes} selected={selected} onSelect={(r) => { setSelected(r); setEditing(false); }} />
-          : <SheetPane docId={id} pages={view.pages} cellStatus={cellStatus} selectedCells={new Set(sel?.grounding ?? [])} onSelectCell={(r) => { setSelected(r); setEditing(false); }} />}
+          ? <PdfPane url={`/api/documents/${id}/file`} pages={view.pages} boxes={boxes} selected={selected}
+                     onSelect={(r) => { setSelected(r); setEditing(false); }}
+                     words={mapping ? words ?? [] : undefined} pickedWords={new Set(picked.map((w) => w.id))} onPickWord={togglePick} />
+          : <SheetPane docId={id} pages={view.pages} cellStatus={cellStatus}
+                       selectedCells={new Set(mapping ? picked.map((w) => w.id) : sel?.grounding ?? [])}
+                       onSelectCell={(r) => { setSelected(r); setEditing(false); }}
+                       onPickCell={mapping ? (c) => togglePick({ id: c.id, text: c.text, page: 0, x0: 0, y0: 0, x1: 0, y1: 0 }) : undefined} />}
 
+        {mapping ? (
+          <MapPanel docId={id} picked={pickedText} onClearPicked={() => setPicked([])}
+                    onClose={() => { setMapping(false); setPicked([]); }}
+                    onSaved={() => { setMapping(false); setPicked([]); setToast("Layout saved; reading the document again"); setTimeout(() => setToast(null), 4000); load(); }} />
+        ) : (
         <div className="data">
           <h3>Statement</h3>
           <table className="fields">
@@ -173,7 +220,9 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
               <summary>{view.corrections.length} correction{view.corrections.length > 1 ? "s" : ""}</summary>
               <ul>
                 {view.corrections.map((c, i) => (
-                  <li key={i}><code>{c.value_ref}</code>: “{c.from_value.raw ?? ""}” → “{c.to_value.raw ?? ""}” by {c.corrected_by}{c.reason ? ` (${c.reason})` : ""}</li>
+                  c.method === "map"
+                    ? <li key={i}>Layout mapped{c.to_value?.issuer ? ` for ${c.to_value.issuer}` : ""}{c.from_value?.profile ? ` (was ${c.from_value.profile})` : ""} by {c.corrected_by}</li>
+                    : <li key={i}><code>{c.value_ref}</code>: “{c.from_value?.raw ?? ""}” → “{c.to_value?.raw ?? ""}” by {c.corrected_by}{c.reason ? ` (${c.reason})` : ""}</li>
                 ))}
               </ul>
             </details>
@@ -184,12 +233,16 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
             </details>
           )}
         </div>
+        )}
       </div>
 
-      {sel && (
+      {sel && !mapping && (
         <Inspector key={sel.value_ref + sel.value_version} v={sel} docId={id} editing={editing && !locked} locked={locked}
                    onEdit={() => setEditing(true)} onClose={() => { setSelected(null); setEditing(false); }} onSaved={onSaved} />
       )}
+      {reporting && <ReportDialog docId={id} context={{ selected, page: sel?.box?.page ?? null, status: d.status, profile: d.profile, mapping }}
+                                  onClose={() => setReporting(false)}
+                                  onDone={() => { setReporting(false); setToast("Thanks: the problem was reported"); setTimeout(() => setToast(null), 4000); }} />}
       {approving && <ApproveDialog docId={id} failed={failedRefs} onClose={() => setApproving(false)} onDone={() => { setApproving(false); load(); }} />}
     </div>
   );
@@ -290,6 +343,34 @@ function ApproveDialog({ docId, failed, onClose, onDone }: { docId: string; fail
         )}
         {err && <div className="error">{err}</div>}
         <div className="row"><span className="spacer" /><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={approve}>Approve</button></div>
+      </div>
+    </div>
+  );
+}
+
+function ReportDialog({ docId, context, onClose, onDone }: {
+  docId: string; context: { selected: string | null; page: number | null } & Record<string, unknown>; onClose: () => void; onDone: () => void;
+}) {
+  const [message, setMessage] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  async function send() {
+    setErr(null);
+    try {
+      await postJson(`/documents/${docId}/problems`, { message, page: context.page ?? undefined, value_ref: context.selected ?? undefined, context });
+      onDone();
+    } catch (e) { setErr((e as Error).message); }
+  }
+  return (
+    <div className="modal" onClick={onClose}>
+      <div className="dialog" onClick={(e) => e.stopPropagation()}>
+        <h3>Report a problem</h3>
+        <p className="muted small">
+          Say what looks wrong or got in your way. {context.selected ? <>The value you have selected (<code>{context.selected}</code>) is attached.</> : "Select a value first to attach it."}
+        </p>
+        <textarea autoFocus value={message} onChange={(e) => setMessage(e.target.value)} placeholder="e.g. the narration of row 12 is cut off" />
+        {err && <div className="error">{err}</div>}
+        <div className="row"><span className="spacer" /><button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary" disabled={!message.trim()} onClick={send}>Send</button></div>
       </div>
     </div>
   );

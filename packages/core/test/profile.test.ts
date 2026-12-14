@@ -163,3 +163,37 @@ describe("review: corrections and re-checks", () => {
     expect(findOnPage(model, "9,99,99,999.99")).toBeNull();
   });
 });
+
+describe("map on the page", () => {
+  it("a reviewer's mapping reads the synthetic statement as well as the hand-written profile", async () => {
+    const { profileFromMapping, mappingFromProfile, extractDocument } = await import("../src/index.js");
+    const { model, known } = syntheticStatement({ rows: 15, rowsPerPage: 6, seed: 8 });
+    const r = profileFromMapping({
+      issuer: "Synthetic Bank", identifyText: "Synthetic Bank Ltd",
+      columns: { date: "Date", narration: "Narration", debit: "Withdrawal", credit: "Deposit", balance: "Balance" },
+      header: { account_number: "Account No", ifsc: "IFSC", period_from: "Statement Period", period_to: "Statement Period",
+                opening_balance: "Opening Balance", closing_balance: "Closing Balance" },
+      skipLinesStarting: ["Page Total"], endLinesStarting: ["Closing Balance"],
+    }, bankStatement);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.profile.state).toBe("candidate");
+    expect(r.profile.header.period_to).toMatchObject({ part: 1 });
+    const run = extractDocument(model, [], bankStatement, undefined, r.profile);
+    expect(run.outcome).toBe("read");
+    if (run.outcome !== "read") return;
+    const s = scoreDocument(known, toExtractionOutput(known.id, run.doc, run.statuses));
+    expect(s).toMatchObject({ wrong: 0, rowsFound: 15 });
+    expect(run.summary.verified).toBe(0); // candidate: capped at Needs a look
+    expect(mappingFromProfile(r.profile).skipLinesStarting).toEqual(["Page Total"]);
+  });
+
+  it("explains what is missing from a mapping", async () => {
+    const { profileFromMapping } = await import("../src/index.js");
+    const r = profileFromMapping({ issuer: "", columns: { narration: "Narration", debit: "Dr", amount: "Amt" } }, bankStatement);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors).toEqual(expect.arrayContaining(["name the issuer (the bank)", "map the date column",
+      "map either debit/credit columns or one amount column, not both"]));
+  });
+});

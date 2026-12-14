@@ -6,8 +6,8 @@ import { Queue } from "bullmq";
 export class PipelineQueue implements OnModuleDestroy {
   private readonly queue = new Queue("pipeline", { connection: { url: process.env.REDIS_URL ?? "redis://localhost:6379" } });
 
-  enqueue(documentId: string, password?: string) {
-    return this.queue.add("process", { documentId, password }, {
+  enqueue(documentId: string, password?: string, profileId?: string) {
+    return this.queue.add("process", { documentId, password, profileId }, {
       attempts: 3, backoff: { type: "exponential", delay: 2000 }, removeOnComplete: 1000, removeOnFail: 5000,
     });
   }

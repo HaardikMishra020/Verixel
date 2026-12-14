@@ -91,3 +91,15 @@ td.v.sel, .sheet td.sel { outline: 2px solid var(--accent); outline-offset: -2px
 .sheet th { color: var(--muted); font-weight: 400; padding: 0 .3rem; }
 .sheet td { border: 1px solid #e3e3de; padding: .15rem .35rem; white-space: nowrap; }
 .sheet td.cellv { cursor: pointer; }
+
+/* Map layout mode */
+.word { position: absolute; border: 1px dashed rgba(31,95,153,.35); background: rgba(31,95,153,.04); padding: 0; cursor: pointer; border-radius: 2px; }
+.word:hover { background: rgba(31,95,153,.15); }
+.word.picked { background: rgba(31,95,153,.3); border: 2px solid var(--accent); }
+.mapper .grid { display: grid; grid-template-columns: 9rem 1fr auto; gap: .25rem .5rem; align-items: center; margin-bottom: .75rem; }
+.mapper .grid input, .mapper .wide { padding: .25rem .4rem; font: inherit; border: 1px solid var(--line); border-radius: 4px; width: 100%; }
+.mapper .picked-bar { position: sticky; top: 0; background: #eef4fa; border: 1px solid #cfe0f0; padding: .4rem .6rem; border-radius: 6px; margin-bottom: .5rem; z-index: 2; }
+.mapper .preview { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; }
+.mapper table { border-collapse: collapse; font-size: 12px; width: 100%; }
+.mapper td, .mapper th { border-bottom: 1px solid #efefea; padding: .15rem .3rem; text-align: left; }
+.dialog textarea { width: 100%; min-height: 7rem; font: inherit; padding: .4rem; border: 1px solid var(--line); border-radius: 4px; }

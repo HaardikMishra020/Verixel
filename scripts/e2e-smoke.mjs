@@ -91,8 +91,8 @@ try {
     ["a profile matched", !!doc.profile],
     ["rows were read", d.rows.length > 0],
     ["no check failed", doc.summary?.check_failed === 0],
-    ["balances verified", d.rows.every((r) => r.balance?.status === "verified")],
-    ["values are grounded", d.rows.every((r) => r.balance?.grounding?.length > 0)],
+    ["balances verified", d.rows.length > 0 && d.rows.every((r) => r.balance?.status === "verified")],
+    ["values are grounded", d.rows.length > 0 && d.rows.every((r) => r.balance?.grounding?.length > 0)],
   ];
   for (const [name, ok] of checks) { console.log(`${ok ? "PASS" : "FAIL"} ${name}`); if (!ok) failed = true; }
 } catch (e) {
