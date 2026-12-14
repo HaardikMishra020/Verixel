@@ -1,0 +1,7 @@
+# HTTPS certificates are handled by Caddy. Only invited testers get in (sign-in: milestone 0.7).
+{$PREVIEW_DOMAIN} {
+	handle_path /api/* {
+		reverse_proxy api:4000
+	}
+	reverse_proxy web:3000
+}

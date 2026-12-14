@@ -1,0 +1,15 @@
+{
+  "id": "synthetic-001",
+  "fields": {
+    "account_number": { "value": "000012345678", "status": "cannot_check" },
+    "period_from": { "value": "2024-04-01", "status": "cannot_check" },
+    "period_to": { "value": "2024-04-30", "status": "cannot_check" },
+    "opening_balance": { "value": 1000000, "status": "verified" },
+    "closing_balance": { "value": 1235000, "status": "check_failed" }
+  },
+  "rows": [
+    { "date": { "value": "2024-04-02", "status": "cannot_check" }, "narration": { "value": "NEFT salary", "status": "cannot_check" }, "debit": { "value": null, "status": "verified" }, "credit": { "value": 500000, "status": "verified" }, "balance": { "value": 1500000, "status": "verified" } },
+    { "date": { "value": "2024-04-05", "status": "cannot_check" }, "narration": { "value": "UPI grocer", "status": "cannot_check" }, "debit": { "value": 75050, "status": "check_failed" }, "credit": { "value": null, "status": "check_failed" }, "balance": { "value": 1374950, "status": "check_failed" } },
+    { "date": { "value": "2024-04-09", "status": "cannot_check" }, "narration": { "value": "ATM cash", "status": "cannot_check" }, "debit": { "value": 139950, "status": "verified" }, "credit": { "value": null, "status": "verified" }, "balance": { "value": 1235000, "status": "verified" } }
+  ]
+}

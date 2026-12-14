@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+.pytest_cache/
+data/
+testset/files/*
+!testset/files/.gitkeep
+coverage/
+*.egg-info/

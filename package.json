@@ -1,0 +1,14 @@
+{
+  "name": "verixel",
+  "private": true,
+  "packageManager": "pnpm@11.29.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "score": "pnpm --filter @verixel/core score",
+    "dev:api": "pnpm --filter @verixel/api dev",
+    "dev:web": "pnpm --filter @verixel/web dev",
+    "dev:worker": "pnpm --filter @verixel/worker dev"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "synthetic-001",
+  "file": "synthetic-001.pdf",
+  "issuer": "Synthetic Bank",
+  "fileKind": "pdf_text",
+  "documentType": "bank_statement",
+  "heldOut": false,
+  "fields": {
+    "account_number": "000012345678",
+    "period_from": "2024-04-01",
+    "period_to": "2024-04-30",
+    "opening_balance": 1000000,
+    "closing_balance": 1235000
+  },
+  "rows": [
+    { "date": "2024-04-02", "narration": "NEFT salary", "debit": null, "credit": 500000, "balance": 1500000 },
+    { "date": "2024-04-05", "narration": "UPI grocer", "debit": 125050, "credit": null, "balance": 1374950 },
+    { "date": "2024-04-09", "narration": "ATM cash", "debit": 139950, "credit": null, "balance": 1235000 }
+  ]
+}

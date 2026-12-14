@@ -1,0 +1,149 @@
+# Verixel development phases
+
+Source: [build-plan-v2.md](build-plan-v2.md). This file breaks the seven phases of that plan into
+milestones a very small team can finish one at a time. A phase starts only when the one before it
+passes its exit test. Each milestone ends in something that runs.
+
+Status key: ✅ done · 🟡 in progress · ⬜ not started
+
+## Repository map
+
+| Path | Part | Language |
+| --- | --- | --- |
+| `packages/core` | Types (`money`, `date`, `ifsc`), `defineDocumentType()`, check runner, ledger checks, statuses, scorer | TypeScript |
+| `apps/api` | NestJS API: files, documents, definitions, corrections, export, auth, AI gateway (phase 3) | TypeScript |
+| `apps/worker` | BullMQ job worker: runs the eleven pipeline steps | TypeScript |
+| `apps/web` | Next.js web app: upload, review screen, Learning page, test-set dashboard | TypeScript |
+| `services/parser` | FastAPI parser: document model with stable element IDs, page images, OCR adapters | Python |
+| `db/migrations` | PostgreSQL schema (the sixteen tables plus `settings`) | SQL |
+| `testset` | Known-answer statements and their files (files are git-ignored) | JSON |
+
+---
+
+## Phase 0 — Foundations 🟡
+
+Goal: a file uploaded on preview is stored and listed; the scorer runs on the test set.
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| 0.1 | Monorepo: pnpm workspace, TypeScript base config, lint, Vitest, Python service with pytest | ✅ |
+| 0.2 | Docker Compose: web, api, worker, parser, PostgreSQL, Redis, S3-compatible bucket (SeaweedFS; MinIO no longer ships free images), Caddy | ✅ |
+| 0.3 | Database schema: all sixteen tables and `settings` as the first migration | ✅ |
+| 0.4 | Upload and storage: original stored unchanged with its SHA-256 hash; duplicate uploads linked; list endpoint | ✅ (API) |
+| 0.5 | Web upload and file list page | ✅ (basic) |
+| 0.6 | Known-answer format and the scorer (field accuracy, row recall, silent error rate, caught error share) | ✅ |
+| 0.7 | Sign-in for invited testers (email magic link or an invite list) | ⬜ |
+| 0.8 | Preview server: Linux host, HTTPS via Caddy, push-to-main deploy with health check rollback, nightly backup | ⬜ needs server |
+| 0.9 | First 30 known-answer statements, each checked by a second person | ⬜ needs team |
+
+**Exit test:** upload on preview → file appears in the list with its hash; `pnpm score` runs over
+`testset/` and prints the measures.
+
+## Phase 1 — Code reads text files 🟡
+
+Goal: three banks' text PDFs and Excel files at 99% field accuracy; every injected error caught.
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| 1.1 | `money` type: whole paise, lakh and international grouping, `Dr`/`Cr`, brackets, signs, ₹/Rs/INR | ✅ |
+| 1.2 | `date` type: Indian day-first formats, month names, two-digit years | ✅ |
+| 1.3 | `ifsc` type and format checks | ✅ |
+| 1.4 | `defineDocumentType()` with Zod validation; `bank_statement` v1 definition | ✅ |
+| 1.5 | Check runner with the four outcomes; value statuses (Verified, Needs a look, Check failed, Cannot be checked) | ✅ |
+| 1.6 | Ledger checks: balance chain, opening + moves = closing, dates in order and inside period, no duplicate rows, exactly one of debit/credit | ✅ |
+| 1.7 | Parser service: document model for text PDFs (pdfplumber) and Excel (openpyxl/xlrd) with stable IDs for words, lines, cells | ✅ (PDF + xlsx; xls, docx, Sheets ⬜) |
+| 1.8 | Layout profile format (data): fingerprint, header field regions, column map, row rules | ⬜ |
+| 1.9 | Profile reader: join multi-line narrations, carry tables over page breaks, drop repeated headers and page totals | ⬜ |
+| 1.10 | Fingerprinting and profile matching | ⬜ |
+| 1.11 | Hand-written profiles for 3 banks | ⬜ needs statements |
+| 1.12 | Grounding check: every value resolves to element IDs and matches the page verbatim | ⬜ |
+| 1.13 | Worker pipeline steps 1–9 for text files, end to end | ⬜ |
+| 1.14 | Error-injection test: mutate known answers, confirm every mutation is caught | ⬜ |
+
+**Exit test:** the 3 banks' text PDFs and Excel files score ≥ 99% field accuracy; 100% of injected
+errors are flagged as anything but Verified.
+
+## Phase 2 — Review ⬜
+
+Goal: a reviewer clears a flagged statement in under 5 minutes; every correction is recorded.
+
+| # | Milestone |
+| --- | --- |
+| 2.1 | Page rendering with PDF.js; boxes over every grounded value |
+| 2.2 | Two-pane review: page left, header fields and transactions right, linked selection |
+| 2.3 | Status summary bar, colour + icon per status, worst-first keyboard navigation |
+| 2.4 | One-line "why" message per flagged value |
+| 2.5 | Edit a value (must be found on the page, or "not on the page" with a reason) |
+| 2.6 | Map on the page: box a region or assign a column → profile correction → re-read |
+| 2.7 | Checks re-run on every change; cascade visible |
+| 2.8 | Approval: blocked on Check failed unless accepted with reason; locks values; records versions |
+| 2.9 | Excel and CSV export |
+| 2.10 | Value versions and the `corrections` audit trail |
+| 2.11 | "Report a problem" button; end-to-end browser smoke test |
+
+## Phase 3 — AI on new layouts ⬜
+
+Goal: a new bank's layout gets a working candidate profile with no developer; its second statement
+needs no AI call.
+
+| # | Milestone |
+| --- | --- |
+| 3.1 | AI gateway module: model pin, prompt versions, masking, cost/time log in `model_calls`, retries, daily spend cap |
+| 3.2 | Extract by reference: model returns element IDs only; code resolves them |
+| 3.3 | New-layout investigator agent (read-only tools, 12-step limit) → draft profile |
+| 3.4 | Candidate profiles; new/candidate profile caps values at Needs a look |
+| 3.5 | Learning lifecycle candidate → trusted → retired, thresholds in `settings` |
+| 3.6 | Replay on past approved documents before trust |
+| 3.7 | Aliases and corrected examples as learned data |
+| 3.8 | Learning page: every item, origin, effect, usage, one-click off |
+
+## Phase 4 — Scans and photos ⬜
+
+Goal: scanned statements at 95% field accuracy, with 99% of wrong values caught.
+
+| # | Milestone |
+| --- | --- |
+| 4.1 | Quality gate: text layer vs image, resolution, skew, blur, cut-off edges; ask for a better copy |
+| 4.2 | Page identification: statement / cover / terms / blank / unknown; decline unknown types |
+| 4.3 | Layout detection and table crops; OCR on regions only (hosted OCR adapter, chosen on the test set) |
+| 4.4 | Second reading on hard pages (two OCR engines, or OCR + vision model on the crop) |
+| 4.5 | Text-against-picture check on text-layer PDFs |
+| 4.6 | Repair suggestions: missed row, swapped debit/credit, misread digit (8/3, 1/7) |
+
+## Phase 5 — Words and safety ⬜
+
+Goal: 10 typical instructions become correct rules; a planted bad correction is stopped before it is
+trusted.
+
+| # | Milestone |
+| --- | --- |
+| 5.1 | Rule format: fixed list of conditions and actions, as data |
+| 5.2 | Instruction interpreter agent (6-step limit): preview, list past documents, replay |
+| 5.3 | Known-answer documents mixed into the review queue; reviewer hold-back |
+| 5.4 | Second person required to widen scope or trust a single reviewer's rule |
+| 5.5 | Profile health and automatic demotion on drift |
+| 5.6 | Cross-statement checks: closing N = opening N+1, gaps/overlaps, duplicates |
+| 5.7 | Sensitive-field masking in logs and before hosted calls |
+
+## Phase 6 — Second type and own servers ⬜
+
+Goal: a new `fields` type passes its known answers with no engine change; own-server results
+measured against hosted.
+
+| # | Milestone |
+| --- | --- |
+| 6.1 | Extract the pattern layer from `ledger`; add the `fields` pattern |
+| 6.2 | GST invoice definition + 20 known-answer documents, no engine change |
+| 6.3 | PaddleOCR adapter; own-server vision model (vLLM) adapter |
+| 6.4 | Hosted vs own-server comparison on the test set; switch by setting |
+| 6.5 | Test set grown to 300 statements |
+
+---
+
+## Needed from the team (blocks milestones marked "needs …")
+
+- Statements for the test set: which banks, how many, with consent (0.9, 1.11)
+- Two people to build and double-check known answers (0.9)
+- The preview server (0.8)
+- Hosted AI and OCR accounts and a monthly spending limit (phase 3, 4)
+- A decision on masking names and account numbers before hosted calls (3.1)
