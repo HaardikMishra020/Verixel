@@ -5,9 +5,11 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev": "tsc -p tsconfig.json && node --watch --env-file-if-exists=../../.env dist/main.js",
+    "dev": "tsc -p tsconfig.json && node --watch-path=dist --env-file-if-exists=../../.env dist/main.js",
     "start": "node dist/main.js",
-    "test": "echo \"api: no tests yet\""
+    "test": "echo \"api: no tests yet\"",
+    "invite": "node --env-file-if-exists=../../.env dist/invite-cli.js",
+    "build:watch": "tsc -p tsconfig.json -w"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
@@ -16,6 +18,7 @@
     "@nestjs/platform-express": "^12.6.3",
     "@verixel/core": "workspace:*",
     "bullmq": "^6.7.14",
+    "exceljs": "^4.4.0",
     "ioredis": "^6.1.1",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

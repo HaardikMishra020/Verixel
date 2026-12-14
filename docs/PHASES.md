@@ -32,7 +32,7 @@ Goal: a file uploaded on preview is stored and listed; the scorer runs on the te
 | 0.4 | Upload and storage: original stored unchanged with its SHA-256 hash; duplicate uploads linked; list endpoint | ✅ (API) |
 | 0.5 | Web upload and file list page | ✅ (basic) |
 | 0.6 | Known-answer format and the scorer (field accuracy, row recall, silent error rate, caught error share) | ✅ |
-| 0.7 | Sign-in for invited testers (email magic link or an invite list) | ⬜ |
+| 0.7 | Sign-in for invited testers: one-time invite links (`pnpm --filter @verixel/api invite`), httpOnly sessions, every API route guarded | ✅ |
 | 0.8 | Preview server: Linux host, HTTPS via Caddy, push-to-main deploy with health check rollback, nightly backup | ⬜ needs server |
 | 0.9 | First 30 known-answer statements, each checked by a second person | ⬜ needs team |
 
@@ -69,23 +69,26 @@ Arithmetic checks are now exact by default (`checks.money_tolerance_paise` = 0, 
 **Exit test:** the 3 banks' text PDFs and Excel files score ≥ 99% field accuracy; 100% of injected
 errors are flagged as anything but Verified.
 
-## Phase 2 — Review ⬜
+## Phase 2 — Review 🟡
+
+Started before Phase 1's exit test, which is waiting on real statements; everything here is tested on
+made-up statements.
 
 Goal: a reviewer clears a flagged statement in under 5 minutes; every correction is recorded.
 
 | # | Milestone |
 | --- | --- |
-| 2.1 | Page rendering with PDF.js; boxes over every grounded value |
-| 2.2 | Two-pane review: page left, header fields and transactions right, linked selection |
-| 2.3 | Status summary bar, colour + icon per status, worst-first keyboard navigation |
-| 2.4 | One-line "why" message per flagged value |
-| 2.5 | Edit a value (must be found on the page, or "not on the page" with a reason) |
-| 2.6 | Map on the page: box a region or assign a column → profile correction → re-read |
-| 2.7 | Checks re-run on every change; cascade visible |
-| 2.8 | Approval: blocked on Check failed unless accepted with reason; locks values; records versions |
-| 2.9 | Excel and CSV export |
-| 2.10 | Value versions and the `corrections` audit trail |
-| 2.11 | "Report a problem" button; end-to-end browser smoke test |
+| 2.1 | Page rendering with PDF.js; boxes over every grounded value ✅ (sheets: cell grid) |
+| 2.2 | Two-pane review: page left, header fields and transactions right, linked selection ✅ |
+| 2.3 | Status summary bar, colour + icon per status, worst-first keyboard navigation (j/k, e, Esc) ✅ |
+| 2.4 | One-line "why" message per flagged value ✅ |
+| 2.5 | Edit a value (must be found on the page, or "not on the page" with a reason) ✅ |
+| 2.6 | Map on the page: box a region or assign a column → profile correction → re-read ⬜ |
+| 2.7 | Checks re-run on every change; cascade visible ("5 values changed status · 5 now Verified") ✅ |
+| 2.8 | Approval: blocked on Check failed unless accepted with reason; locks values; records versions ✅ |
+| 2.9 | Excel and CSV export (released on approval) ✅ |
+| 2.10 | Value versions and the `corrections` audit trail ✅ |
+| 2.11 | "Report a problem" button ⬜; end-to-end smoke test (API level, `pnpm smoke`) ✅, browser-level ⬜ |
 
 ## Phase 3 — AI on new layouts ⬜
 

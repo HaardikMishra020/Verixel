@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import "./globals.css";
+import { SessionBadge } from "./session";
 
 export const metadata = { title: "Verixel", description: "Document extraction you can check" };
 
@@ -8,15 +9,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <header className="top">
-          <strong>Verixel</strong>
+          <a href="/" className="brand">Verixel</a>
           <nav>
-            <a href="/">Files</a>
-            <span className="soon" title="Phase 2">Review</span>
+            <a href="/">Documents</a>
             <span className="soon" title="Phase 3">Learning</span>
-            <span className="soon" title="Phase 0.6 dashboard">Test set</span>
+            <span className="soon" title="Test-set dashboard">Test set</span>
           </nav>
+          <span className="spacer" />
+          <SessionBadge />
         </header>
-        <main>{children}</main>
+        {children}
       </body>
     </html>
   );

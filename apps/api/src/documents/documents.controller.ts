@@ -1,10 +1,14 @@
-import { Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { Body, Controller, Get, NotFoundException, Param, ParseIntPipe, ParseUUIDPipe, Post, Req, Res } from "@nestjs/common";
+import type { Response } from "express";
 import { Db } from "../db/db";
 import { PipelineQueue } from "../queue/pipeline-queue";
+import type { AuthedRequest } from "../auth/auth.guard";
+import { DocumentsService } from "./documents.service";
+import { toCsv, toXlsx } from "./export";
 
 @Controller("documents")
 export class DocumentsController {
-  constructor(private readonly db: Db, private readonly queue: PipelineQueue) {}
+  constructor(private readonly db: Db, private readonly queue: PipelineQueue, private readonly docs: DocumentsService) {}
 
   @Get()
   list() {
@@ -16,36 +20,67 @@ export class DocumentsController {
   }
 
   @Get(":id")
-  async get(@Param("id", ParseUUIDPipe) id: string) {
-    const [doc] = await this.db.query(
-      `select d.*, f.original_name, f.kind, f.sha256, p.profile->>'id' as profile, p.state as profile_state
-       from documents d join files f on f.id = d.file_id left join layout_profiles p on p.id = d.matched_profile_id
-       where d.id = $1`, [id]);
-    if (!doc) throw new NotFoundException();
-    const values = await this.db.query(
-      `select distinct on (value_ref) value_ref, value_version, raw_text, value, grounding, grounding_page, status, status_reason, read_by
-       from extracted_values where document_id = $1 order by value_ref, value_version desc`, [id]);
-    const checks = await this.db.query(
-      `select check_id, outcome, covers, location, message from check_results
-       where document_id = $1 and outcome <> 'passed' order by created_at`, [id]);
-    // Rows in order: row:<n>:<column>
-    const fields: Record<string, unknown> = {};
-    const rows: Record<string, unknown>[] = [];
-    for (const v of values) {
-      const [kind, a, b] = String(v.value_ref).split(":");
-      if (kind === "field") fields[a] = v;
-      else (rows[Number(a)] ??= {})[b] = v;
-    }
-    return { document: doc, fields, rows, problems: checks };
+  get(@Param("id", ParseUUIDPipe) id: string) {
+    return this.docs.view(id);
+  }
+
+  /** The original file, unchanged, for the page pane. */
+  @Get(":id/file")
+  async file(@Param("id", ParseUUIDPipe) id: string, @Res() res: Response) {
+    const f = await this.docs.file(id);
+    res.setHeader("Content-Type", f.mime);
+    res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(f.name)}"`);
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.end(f.bytes);
+  }
+
+  @Get(":id/pages/:page/elements")
+  elements(@Param("id", ParseUUIDPipe) id: string, @Param("page", ParseIntPipe) page: number) {
+    return this.docs.elements(id, page);
+  }
+
+  /** Edit a value. It must be found on the page, or be marked not on the page with a reason. */
+  @Post(":id/corrections")
+  correct(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest,
+          @Body() body: { value_ref?: string; raw?: string; not_on_page?: boolean; reason?: string }) {
+    return this.docs.correct(id, req.user, body ?? {});
+  }
+
+  @Post(":id/approve")
+  approve(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest,
+          @Body() body: { accepted?: { value_ref: string; reason: string }[] }) {
+    return this.docs.approve(id, req.user, body?.accepted ?? []);
+  }
+
+  @Get(":id/export.csv")
+  async csv(@Param("id", ParseUUIDPipe) id: string, @Res() res: Response) {
+    const { doc, extracted, columns } = await this.docs.exportData(id);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${exportName(doc.original_name)}.csv"`);
+    res.end("﻿" + toCsv(extracted, columns)); // BOM so Excel reads UTF-8
+  }
+
+  @Get(":id/export.xlsx")
+  async xlsx(@Param("id", ParseUUIDPipe) id: string, @Res() res: Response) {
+    const { doc, extracted, columns, fields } = await this.docs.exportData(id);
+    const buf = await toXlsx(extracted, fields, columns, {
+      "Source file": doc.original_name, "Read with": String(doc.profile ?? ""), "Document id": doc.id,
+    });
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="${exportName(doc.original_name)}.xlsx"`);
+    res.end(buf);
   }
 
   /** Run the pipeline again, e.g. after a password is supplied or a profile changed. */
   @Post(":id/reprocess")
   async reprocess(@Param("id", ParseUUIDPipe) id: string, @Body() body: { password?: string } = {}) {
-    const [doc] = await this.db.query("select id from documents where id = $1", [id]);
+    const [doc] = await this.db.query<{ status: string }>("select status from documents where id = $1", [id]);
     if (!doc) throw new NotFoundException();
+    if (doc.status === "approved") return { queued: false, reason: "approved documents are locked" };
     await this.db.query("update documents set status = 'received', updated_at = now() where id = $1", [id]);
     await this.queue.enqueue(id, body?.password);
     return { queued: true };
   }
 }
+
+const exportName = (name: string) => name.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_") + "-verixel";

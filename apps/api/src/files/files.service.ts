@@ -28,7 +28,7 @@ export class FilesService {
   constructor(private readonly db: Db, private readonly storage: Storage, private readonly queue: PipelineQueue) {}
 
   /** Store the original unchanged with its hash. A duplicate upload is linked to the earlier one. */
-  async upload(buf: Buffer, originalName: string, mimeType: string | undefined, uploadedBy: string | null) {
+  async upload(buf: Buffer, originalName: string, mimeType: string | undefined, uploadedBy: { id: string; email: string } | null) {
     const kind = sniffKind(buf, originalName);
     if (!kind) return { error: "unsupported file type" as const };
     const sha256 = createHash("sha256").update(buf).digest("hex");
@@ -37,10 +37,10 @@ export class FilesService {
     const storageKey = earlier?.storage_key ?? `originals/${sha256.slice(0, 2)}/${sha256}`;
     if (!earlier) await this.storage.put(storageKey, buf, mimeType);
     const [row] = await this.db.query<FileRow>(
-      `insert into files (sha256, original_name, kind, mime_type, size_bytes, storage_key, duplicate_of, uploaded_by)
-       values ($1,$2,$3,$4,$5,$6,$7,$8)
+      `insert into files (sha256, original_name, kind, mime_type, size_bytes, storage_key, duplicate_of, uploaded_by, uploaded_by_user)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        returning id, sha256, original_name, kind, size_bytes, duplicate_of, created_at`,
-      [sha256, originalName, kind, mimeType ?? null, buf.length, storageKey, earlier?.id ?? null, uploadedBy]);
+      [sha256, originalName, kind, mimeType ?? null, buf.length, storageKey, earlier?.id ?? null, uploadedBy?.email ?? null, uploadedBy?.id ?? null]);
     // Every upload becomes one logical document and goes to the pipeline.
     const [doc] = await this.db.query<{ id: string }>("insert into documents (file_id) values ($1) returning id", [row.id]);
     await this.queue.enqueue(doc.id);

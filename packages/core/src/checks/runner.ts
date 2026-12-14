@@ -88,9 +88,15 @@ export function computeStatuses(doc: ExtractedDocument, results: CheckResult[]):
     const v = getValue(doc, ref)!;
     const rs = byRef.get(ref) ?? [];
 
-    const failed = rs.find((r) => r.outcome === "failed");
-    if (failed) {
-      out.set(ref, { status: "check_failed", reason: failed.message ?? `${failed.checkId} failed` });
+    const failures = rs.filter((r) => r.outcome === "failed");
+    if (failures.length) {
+      // Prefer the failure on this value's own row; a balance that is only the "previous balance"
+      // of a broken link below says so, since either side of the link may be the misread one.
+      const row = ref.startsWith("row:") ? Number(ref.split(":")[1]) : undefined;
+      const own = failures.find((r) => r.location?.row === row) ?? failures[0]!;
+      const msg = own.message ?? `${own.checkId} failed`;
+      const fromBelow = row !== undefined && own.location?.row !== undefined && own.location.row > row;
+      out.set(ref, { status: "check_failed", reason: fromBelow ? `the next row's ${msg}` : msg });
       continue;
     }
     const flag = v.flags?.[0];

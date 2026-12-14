@@ -40,7 +40,9 @@ const stopAll = () => {
   }
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const api = (path, init) => fetch(`http://localhost:${port}${path}`, init);
+let cookie = "";
+const api = (path, init = {}) =>
+  fetch(`http://localhost:${port}${path}`, { ...init, headers: { ...(init.headers ?? {}), cookie } });
 
 async function waitFor(fn, ms, what) {
   const until = Date.now() + ms;
@@ -55,6 +57,19 @@ let failed = false;
 try {
   start("api", "node", ["dist/main.js"], join(root, "apps/api"));
   await waitFor(async () => (await api("/health")).ok, 30_000, "the API");
+  // Sign in as a smoke-test reviewer through a one-time invite, like a tester would.
+  const invite = await new Promise((resolve, reject) => {
+    const c = spawn("node", ["dist/invite-cli.js", "smoke@verixel.test", "Smoke Test", "reviewer"],
+      { cwd: join(root, "apps/api"), env, shell: process.platform === "win32" });
+    let out = "";
+    c.stdout.on("data", (d) => (out += d));
+    c.on("exit", (code) => (code === 0 ? resolve(out.match(/invite\/([\w-]+)/)?.[1]) : reject(new Error("invite failed"))));
+  });
+  const redeem = await api("/auth/redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: invite }) });
+  cookie = (redeem.headers.get("set-cookie") ?? "").split(";")[0];
+  if (!redeem.ok || !cookie) throw new Error(`sign-in failed: ${redeem.status}`);
+  if ((await fetch(`http://localhost:${port}/documents`)).status !== 401) throw new Error("API answered without a session");
+  console.log("signed in with an invite; a request without a session is refused");
   start("worker", "npx", ["tsx", "src/main.ts"], join(root, "apps/worker"));
   await sleep(4000);
 

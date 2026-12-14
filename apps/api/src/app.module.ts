@@ -1,15 +1,21 @@
 import { Controller, Get, Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
+import { AuthController } from "./auth/auth.controller";
+import { AuthGuard, Public } from "./auth/auth.guard";
+import { AuthService } from "./auth/auth.service";
 import { Db } from "./db/db";
 import { FilesController } from "./files/files.controller";
 import { FilesService } from "./files/files.service";
 import { Storage } from "./storage/storage";
 import { DocumentsController } from "./documents/documents.controller";
+import { DocumentsService } from "./documents/documents.service";
 import { PipelineQueue } from "./queue/pipeline-queue";
 
 @Controller()
 class HealthController {
   constructor(private readonly db: Db) {}
 
+  @Public()
   @Get("health")
   async health() {
     await this.db.query("select 1");
@@ -18,7 +24,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, FilesController, DocumentsController],
-  providers: [Db, Storage, PipelineQueue, FilesService],
+  controllers: [HealthController, AuthController, FilesController, DocumentsController],
+  providers: [Db, Storage, PipelineQueue, FilesService, DocumentsService, AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

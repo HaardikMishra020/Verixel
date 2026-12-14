@@ -126,3 +126,40 @@ describe("phase 1 exit: every injected error is caught", () => {
     );
   }
 });
+
+describe("review: corrections and re-checks", () => {
+  const { model } = syntheticStatement({ rows: 10, rowsPerPage: 6, seed: 5 });
+
+  it("a corrected misread clears the flag; a wrong correction raises one", async () => {
+    const { correctedValue, recheck } = await import("../src/index.js");
+    const damaged = inject(model, { kind: "misread_digit", target: "balance", nth: 2 });
+    const r = extract(damaged.model);
+    // A broken link flags both balances it joins; the misread one is where the chain disagrees.
+    const n = (x: unknown) => (typeof x === "number" ? x : 0);
+    const expectedAt = (i: number) =>
+      n(r.doc.rows[i - 1]!.balance!.value) + n(r.doc.rows[i]!.credit!.value) - n(r.doc.rows[i]!.debit!.value);
+    const row = r.doc.rows.findIndex((x, i) => i > 0 && r.statuses.get(`row:${i}:balance`)?.status === "check_failed"
+      && expectedAt(i) !== x.balance!.value && expectedAt(i + 1) !== r.doc.rows[i + 1]?.balance?.value);
+    const failedRef = `row:${row}:balance`;
+    const prev = r.doc.rows[row]!.balance!;
+    const truth = expectedAt(row);
+    const { formatPaise } = await import("../src/index.js");
+    const notFound = correctedValue(failedRef, { raw: formatPaise(truth) }, bankStatement, damaged.model, prev);
+    expect(notFound.ok).toBe(false);
+    const fixed = correctedValue(failedRef, { raw: formatPaise(truth), notOnPage: true, reason: "scan misread" }, bankStatement, damaged.model, prev);
+    expect(fixed.ok).toBe(true);
+    if (!fixed.ok) return;
+    r.doc.rows[row]!.balance = fixed.value;
+    const after = recheck(r.doc, bankStatement, damaged.model);
+    expect(after.summary.check_failed).toBe(0);
+    expect(after.statuses.get(failedRef)?.status).toBe("needs_look"); // not on the page: never Verified
+  });
+
+  it("finds a typed value on the page near its original place", async () => {
+    const { findOnPage } = await import("../src/index.js");
+    const r = extract(model);
+    const v = r.doc.rows[3]!.balance!;
+    expect(findOnPage(model, v.raw!, v.grounding)?.grounding).toEqual(v.grounding);
+    expect(findOnPage(model, "9,99,99,999.99")).toBeNull();
+  });
+});

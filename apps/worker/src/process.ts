@@ -108,14 +108,15 @@ async function storeValues(documentId: string, run: Extract<ReturnType<typeof ex
     const refs = allRefs(run.doc);
     const vals = refs.map((ref) => getValue(run.doc, ref)!);
     await client.query(
-      `insert into extracted_values (document_id, value_ref, raw_text, value, grounding, grounding_page, status, status_reason, read_by)
-       select $1, ref, raw, val::jsonb, coalesce(string_to_array(grounding, ' '), '{}'), page, status, reason, $9
-       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::text[])
-         as t(ref, raw, val, grounding, page, status, reason)`,
+      `insert into extracted_values (document_id, value_ref, raw_text, value, grounding, grounding_page, status, status_reason, read_by, flags)
+       select $1, ref, raw, val::jsonb, coalesce(string_to_array(grounding, ' '), '{}'), page, status, reason, $9,
+              coalesce(string_to_array(flags, ' '), '{}')
+       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::text[], $10::text[])
+         as t(ref, raw, val, grounding, page, status, reason, flags)`,
       [documentId, refs, vals.map((v) => v.raw ?? null), vals.map((v) => JSON.stringify(v.value ?? null)),
        vals.map((v) => v.grounding.join(" ") || null), vals.map((v) => v.page ?? null),
        refs.map((r) => run.statuses.get(r)!.status), refs.map((r) => run.statuses.get(r)!.reason),
-       `profile:${run.profile.id}`]);
+       `profile:${run.profile.id}`, vals.map((v) => v.flags?.join(" ") || null)]);
     const runId = randomUUID();
     const rs = run.results;
     await client.query(

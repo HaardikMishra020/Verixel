@@ -35,6 +35,12 @@ pnpm dev:api                               # http://localhost:4000 (applies migr
 pnpm dev:web                               # http://localhost:3000
 ```
 
+Sign in: create a one-time link, then open it in the browser.
+
+```sh
+pnpm --filter @verixel/api invite you@example.com "Your Name" admin
+```
+
 Or the whole stack in containers: `docker compose up --build`.
 
 Parser service:
