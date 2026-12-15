@@ -92,6 +92,7 @@ pnpm testset:run                     # read testset/files through the parser + c
 pnpm score                           # score testset/outputs against known answers
 pnpm testset:run --run ocr --as-picture   # a named run, every PDF read by OCR as if scanned (--ocr ENGINE to pick one)
 pnpm compare default ocr             # two runs side by side: silent errors first, then accuracy
+pnpm testset:run --run ocr --only ID1,ID2  # rerun some documents of a run
 pnpm smoke                           # end to end: API + worker + parser + Postgres/Redis/S3
 pnpm smoke:browser                   # a reviewer's path in a real browser, against the running stack
 cd services/parser && .venv/Scripts/pytest -q

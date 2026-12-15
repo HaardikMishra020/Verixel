@@ -261,6 +261,20 @@ export function readWithProfile(model: DocumentModel, profile: LayoutProfile, de
     fields[name] = v ?? { value: null, grounding: [] };
     if (spec && !v) notes.push(`header field ${name}: label not found`);
   }
+  // Two fields read from the same place mean the reader confused them: "first GSTIN" and "last
+  // GSTIN" are the same one when OCR missed the other label. Neither may be verified then, even if
+  // the value passes its own checks. Parts of one value ("A to B" in one cell) are meant to share.
+  const byPlace = new Map<string, string[]>();
+  for (const [name, v] of Object.entries(fields)) {
+    if (v.value === null || !v.grounding.length || profile.header[name]?.part !== undefined) continue;
+    const key = [...v.grounding].sort().join(" ");
+    byPlace.set(key, [...(byPlace.get(key) ?? []), name]);
+  }
+  for (const names of byPlace.values()) {
+    if (names.length < 2) continue;
+    for (const n of names) fields[n]!.flags = [...(fields[n]!.flags ?? []), "same_place"];
+    notes.push(`header fields ${names.join(" and ")} were read from the same place on the page`);
+  }
 
   // Table
   type Draft = { page: number; cells: Map<string, Token[]> };

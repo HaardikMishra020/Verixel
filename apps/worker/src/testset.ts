@@ -18,6 +18,7 @@ const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
 const run = flag("--run");
 const ocrEngine = flag("--ocr");
+const only = flag("--only")?.split(","); // rerun these known-answer IDs only, keeping the run's other outputs
 const asPicture = args.includes("--as-picture") && !!args.splice(args.indexOf("--as-picture"), 1);
 const dir = resolve(args[0] ?? join(import.meta.dirname, "../../../testset"));
 const outputs = run ? `outputs-${run}` : "outputs";
@@ -27,6 +28,7 @@ console.log(`test set → ${outputs}/${ocrEngine ? ` · OCR ${ocrEngine}` : ""}$
 
 for (const f of readdirSync(join(dir, "known-answers")).filter((f) => f.endsWith(".json"))) {
   const known = JSON.parse(readFileSync(join(dir, "known-answers", f), "utf8")) as KnownAnswer;
+  if (only && !only.includes(known.id)) continue;
   const path = join(dir, "files", known.file);
   if (!existsSync(path)) { console.log(`${known.id}: file ${known.file} not present, skipped`); continue; }
   const started = Date.now();

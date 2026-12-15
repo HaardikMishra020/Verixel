@@ -72,6 +72,7 @@ const FLAG_REASON: Record<string, string> = {
   new_hint: "rests on a learned item that is still a candidate",
   no_grounding: "not linked to a place on the page",
   unreadable: "text on the page could not be read as this field's type",
+  same_place: "another field was read from the same place on the page; check which one this is",
 };
 
 /**

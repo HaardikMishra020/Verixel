@@ -69,6 +69,7 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-verixel}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-verixel}
       PARSER_URL: http://parser:8000
+      PARSER_TIMEOUT_MS: ${PARSER_TIMEOUT_MS:-1800000}
       AI_PROVIDER: ${AI_PROVIDER:-off}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
