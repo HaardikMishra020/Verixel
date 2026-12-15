@@ -102,7 +102,10 @@ export function computeStatuses(doc: ExtractedDocument, results: CheckResult[]):
     }
     const flag = v.flags?.[0];
     if (flag) {
-      out.set(ref, { status: "needs_look", reason: FLAG_REASON[flag] ?? flag });
+      const reason = flag === "readings_disagree" && v.second !== undefined
+        ? `two readings disagree: ${v.raw ?? "?"} and ${v.second}`
+        : FLAG_REASON[flag] ?? flag;
+      out.set(ref, { status: "needs_look", reason });
       continue;
     }
     const hasValue = v.value !== null && v.value !== undefined && v.value !== "";

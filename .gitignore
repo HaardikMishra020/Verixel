@@ -15,3 +15,6 @@ coverage/
 *.egg-info/
 testset/outputs/*
 !testset/outputs/synthetic-001.json
+
+# OCR models fetched at build time (python -m verixel_parser.fetch_models)
+services/parser/models/

@@ -19,6 +19,8 @@ export interface ExtractedValue<T = unknown> {
   grounding: string[];
   page?: number;
   flags?: TrustFlag[];
+  /** OCR values: what the second reading saw, when it differs from `raw`. */
+  second?: string;
 }
 
 export type Row = Record<string, ExtractedValue>;

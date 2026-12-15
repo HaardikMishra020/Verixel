@@ -50,6 +50,44 @@ describe("page identification and the quality gate in extraction", () => {
     expect([...run.statuses.values()].some((s) => s.reason.includes("OCR once"))).toBe(true);
   });
 
+  const ocrWith = (second: (text: string, id: string) => string | undefined): DocumentModel => ({
+    ...model, kind: "pdf",
+    pages: model.pages.map((p) => ({
+      ...p, text_layer: "ocr" as const,
+      elements: p.elements.map((e) => (e.kind === "word" ? { ...e, second_text: second(e.text, e.id) } : e)),
+    })),
+  });
+
+  it("verifies OCR values when a second, independent reading agrees", () => {
+    const run = extractDocument(ocrWith((t) => t), [syntheticProfile], bankStatement);
+    expect(run.outcome).toBe("read");
+    if (run.outcome !== "read") return;
+    expect(run.summary.verified).toBeGreaterThan(0);
+    expect(run.summary.check_failed).toBe(0);
+    expect(run.notes.some((n) => /second reading: \d+ value\(s\) agree, 0 differ, \d+ read once/.test(n))).toBe(true);
+  });
+
+  it("shows both readings when they disagree, and the value is not verified", () => {
+    const { model: clean } = syntheticStatement({ rows: 20, rowsPerPage: 8, seed: 21 });
+    const first = extractDocument(clean, [syntheticProfile], bankStatement);
+    if (first.outcome !== "read") throw new Error("clean read failed");
+    const target = first.doc.rows[3]!.balance!;
+    const wordId = target.grounding.find((g) => g.includes("-w"))!;
+    const run = extractDocument(ocrWith((t, id) => (id === wordId ? t.replace(/\d/, (d) => (d === "8" ? "3" : "8")) : t)), [syntheticProfile], bankStatement);
+    if (run.outcome !== "read") throw new Error("ocr read failed");
+    const s = run.statuses.get("row:3:balance")!;
+    expect(s.status).toBe("needs_look");
+    expect(s.reason).toMatch(new RegExp(`^two readings disagree: ${target.raw!.replace(/[.,]/g, "\\$&")} and `));
+    expect(run.doc.rows[3]!.balance!.second).toBeDefined();
+  });
+
+  it("a value with any word read only once stays at Needs a look", () => {
+    const run = extractDocument(ocrWith((t, id) => (id.endsWith("1") ? undefined : t)), [syntheticProfile], bankStatement);
+    if (run.outcome !== "read") throw new Error("ocr read failed");
+    const reasons = [...run.statuses.values()].map((s) => s.reason);
+    expect(reasons.some((r) => r.includes("OCR once"))).toBe(true);
+  });
+
   it("reads old models with no page types as before", () => {
     expect(extractDocument(model, [syntheticProfile], bankStatement).outcome).toBe("read");
   });

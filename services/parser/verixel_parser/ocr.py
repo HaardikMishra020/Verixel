@@ -7,15 +7,23 @@ Engines:
             Free (Apache 2.0); nothing leaves the server.
   off       No OCR: picture pages are scored by the quality gate and declined.
 
-Chosen with OCR_ENGINE. Hosted engines (and a second, independent engine for the second reading)
-plug in here behind the same function.
+Chosen with OCR_ENGINE. Hosted engines plug in here behind the same function.
+
+Second reading (4.4): every word OCR found is read again from its own crop by a different
+recognition model (OCR_SECOND_ENGINE, default `rapidocr-en-v5`: PP-OCRv5's English model; the first
+reading uses PP-OCRv6's multilingual model on whole lines). Code compares the two; only values both
+readings agree on can be Verified. The model is never fetched at run time: put it in place with
+`python -m verixel_parser.fetch_models` (the Docker image does this when it is built).
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
+import urllib.request
 from functools import lru_cache
+from pathlib import Path
 
 from PIL import Image
 
@@ -34,6 +42,15 @@ def _rapidocr():
     from rapidocr import RapidOCR
 
     logging.getLogger("RapidOCR").setLevel(logging.WARNING)
+    return RapidOCR()
+
+
+@lru_cache(maxsize=1)
+def _recognizer():
+    """A separate engine for recognition-only calls: RapidOCR keeps per-call options on the engine,
+    so sharing one with whole-page OCR changes what the next page read returns."""
+    from rapidocr import RapidOCR
+
     return RapidOCR()
 
 
@@ -60,3 +77,86 @@ def ocr_words(img: Image.Image) -> list[dict] | None:
             words.append({"text": text, "x0": float(min(xs)), "top": float(min(ys)),
                           "x1": float(max(xs)), "bottom": float(max(ys)), "score": round(float(score), 3)})
     return words
+
+
+def recognize(img: Image.Image) -> tuple[str, float] | None:
+    """Recognition only, on a crop that holds one word or line. None when OCR is off."""
+    if engine_name() == "off":
+        return None
+    out = _recognizer()(img.convert("RGB"), use_det=False, use_cls=False, use_rec=True)
+    txts = getattr(out, "txts", None) or ()
+    scores = getattr(out, "scores", None) or ()
+    if not txts:
+        return "", 0.0
+    return str(txts[0]).strip(), float(scores[0]) if scores else 0.0
+
+
+# ── Second reading ─────────────────────────────────────────────────────────────────────────────
+
+MODELS_DIR = Path(os.environ.get("OCR_MODELS_DIR", Path(__file__).resolve().parent.parent / "models"))
+SECOND_MODELS = {
+    "rapidocr-en-v5": {
+        "file": "en_PP-OCRv5_rec_mobile.onnx",
+        "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/en_PP-OCRv5_rec_mobile.onnx",
+        "sha256": "c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8",
+        "params": {"Rec.lang_type": "EN", "Rec.model_type": "MOBILE", "Rec.ocr_version": "PPOCRV5"},
+    },
+}
+
+
+def second_engine_name() -> str:
+    return os.environ.get("OCR_SECOND_ENGINE", "rapidocr-en-v5").strip().lower() or "off"
+
+
+def second_reader_status() -> str:
+    """'ready', 'off', or why it cannot run."""
+    name = second_engine_name()
+    if name == "off" or engine_name() == "off":
+        return "off"
+    spec = SECOND_MODELS.get(name)
+    if spec is None:
+        return f"unknown OCR_SECOND_ENGINE {name!r}"
+    if not (MODELS_DIR / spec["file"]).is_file():
+        return f"model {spec['file']} is not in {MODELS_DIR} (run python -m verixel_parser.fetch_models)"
+    return "ready"
+
+
+@lru_cache(maxsize=1)
+def _second():
+    from rapidocr import LangRec, ModelType, OCRVersion, RapidOCR
+
+    spec = SECOND_MODELS[second_engine_name()]
+    p = spec["params"]
+    # RapidOCR takes its own enums. An explicit model path: it loads this file and never downloads.
+    return RapidOCR(params={
+        "Rec.lang_type": LangRec[p["Rec.lang_type"]], "Rec.model_type": ModelType[p["Rec.model_type"]],
+        "Rec.ocr_version": OCRVersion[p["Rec.ocr_version"]], "Rec.model_path": str(MODELS_DIR / spec["file"]),
+    })
+
+
+def second_read(img: Image.Image) -> tuple[str, float] | None:
+    """The second, independent reading of one word's crop. None when the second reader is not ready."""
+    if second_reader_status() != "ready":
+        return None
+    out = _second()(img.convert("RGB"), use_det=False, use_cls=False, use_rec=True)
+    txts = getattr(out, "txts", None) or ()
+    scores = getattr(out, "scores", None) or ()
+    if not txts:
+        return "", 0.0
+    return str(txts[0]).strip(), float(scores[0]) if scores else 0.0
+
+
+def fetch_second_model(name: str | None = None) -> Path:
+    """Download the second reading's model and check its SHA-256. Used at build time, not at run time."""
+    spec = SECOND_MODELS[name or second_engine_name()]
+    target = MODELS_DIR / spec["file"]
+    if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == spec["sha256"]:
+        return target
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(spec["url"], timeout=120) as r:
+        data = r.read()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != spec["sha256"]:
+        raise RuntimeError(f"{spec['file']}: SHA-256 {digest} does not match the expected {spec['sha256']}")
+    target.write_bytes(data)
+    return target

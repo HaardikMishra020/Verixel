@@ -102,7 +102,7 @@ async function storePages(fileId: string, documentId: string, model: DocumentMod
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
         [fileId, documentId, p.number, p.page_type ?? "unknown", p.text_layer, p.width ?? null, p.height ?? null,
          p.quality?.score ?? null,
-         JSON.stringify({ text_layer_notes: p.text_layer_notes ?? [], page_type_reason: p.page_type_reason ?? null, quality: p.quality ?? null })]);
+         JSON.stringify({ text_layer_notes: p.text_layer_notes ?? [], page_type_reason: p.page_type_reason ?? null, quality: p.quality ?? null, text_check: p.text_check ?? null })]);
       const els = p.elements;
       if (!els.length) continue;
       await client.query(
@@ -137,15 +137,15 @@ async function storeValues(documentId: string, run: Extract<ReturnType<typeof ex
     const refs = allRefs(run.doc);
     const vals = refs.map((ref) => getValue(run.doc, ref)!);
     await client.query(
-      `insert into extracted_values (document_id, read_no, value_ref, raw_text, value, grounding, grounding_page, status, status_reason, read_by, flags)
+      `insert into extracted_values (document_id, read_no, value_ref, raw_text, value, grounding, grounding_page, status, status_reason, read_by, flags, second_reading)
        select $1, $11, ref, raw, val::jsonb, coalesce(string_to_array(grounding, ' '), '{}'), page, status, reason, $9,
-              coalesce(string_to_array(flags, ' '), '{}')
-       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::text[], $10::text[])
-         as t(ref, raw, val, grounding, page, status, reason, flags)`,
+              coalesce(string_to_array(flags, ' '), '{}'), second
+       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::text[], $10::text[], $12::text[])
+         as t(ref, raw, val, grounding, page, status, reason, flags, second)`,
       [documentId, refs, vals.map((v) => v.raw ?? null), vals.map((v) => JSON.stringify(v.value ?? null)),
        vals.map((v) => v.grounding.join(" ") || null), vals.map((v) => v.page ?? null),
        refs.map((r) => run.statuses.get(r)!.status), refs.map((r) => run.statuses.get(r)!.reason),
-       `profile:${run.profile.id}`, vals.map((v) => v.flags?.join(" ") || null), readNo]);
+       `profile:${run.profile.id}`, vals.map((v) => v.flags?.join(" ") || null), readNo, vals.map((v) => v.second ?? null)]);
     const runId = randomUUID();
     const rs = run.results;
     await client.query(

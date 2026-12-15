@@ -17,7 +17,8 @@ from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 # Thresholds, chosen on generated pages and meant to be tuned on the test set.
 MIN_DPI = 150          # below this, small print breaks up
-MIN_SHARPNESS = 12.0   # Laplacian standard deviation on a 1200 px wide grey page
+MIN_SHARPNESS = 10.0   # Laplacian standard deviation near ink, on a 1200 px wide grey page
+                       # (crisp print 65-90, light blur 15-30, unreadable blur under 8)
 MIN_CONTRAST = 80.0    # grey levels between paper and ink (0-255)
 MAX_SKEW = 3.0         # degrees; table columns drift past this
 EDGE_INK = 0.04        # share of dark pixels in an edge strip that suggests text was cut off
@@ -87,7 +88,9 @@ def image_quality(img: Image.Image, dpi: float | None = None) -> dict:
         return {"blank": True, "dpi": round(dpi), "issues": [], "too_poor": False, "score": None}
 
     lap = g.filter(ImageFilter.Kernel((3, 3), [0, 1, 0, 1, -4, 1, 0, 1, 0], scale=1, offset=128))
-    sharpness = ImageStat.Stat(lap).stddev[0]
+    # Only around the ink: over the whole page, empty paper dilutes the measure and a crisp page
+    # with little on it would read as blurred.
+    sharpness = ImageStat.Stat(lap, ink.filter(ImageFilter.MaxFilter(5))).stddev[0]
     contrast = ink_contrast(g)
     skew = skew_degrees(g)
     w, h = ink.size

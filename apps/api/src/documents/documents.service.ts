@@ -55,7 +55,7 @@ export class DocumentsService {
     const run = client ? client.query.bind(client) : this.db.pool.query.bind(this.db.pool);
     const { rows } = await run(
       `select distinct on (value_ref) id, value_ref, value_version, raw_text, value, grounding, grounding_page,
-              status, status_reason, read_by, flags
+              status, status_reason, read_by, flags, second_reading
        from extracted_values
        where document_id = $1 and read_no = (select read_no from documents where id = $1)
        order by value_ref, value_version desc`, [id]);

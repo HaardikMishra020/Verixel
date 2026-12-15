@@ -2,8 +2,8 @@ import { computeStatuses, runChecks, summarise, type StatusVerdict, type ValueSt
 import { DEFAULT_CHECK_SETTINGS, type CheckResult, type CheckSettings } from "./checks/types.js";
 import type { DocumentTypeDefinition } from "./definition.js";
 import { bankStatement } from "./definitions/bank-statement.js";
-import type { ExtractedDocument } from "./document.js";
-import type { DocumentModel } from "./model.js";
+import type { ExtractedDocument, ExtractedValue } from "./document.js";
+import type { DocumentModel, Element } from "./model.js";
 import { matchProfile } from "./profile/match.js";
 import { readWithProfile } from "./profile/reader.js";
 import type { LayoutProfile } from "./profile/schema.js";
@@ -54,6 +54,8 @@ export function extractDocument(
   if (ocrPages.size) notes.push(`read by OCR: page${ocrPages.size > 1 ? "s" : ""} ${[...ocrPages].join(", ")}`);
   for (const p of model.pages) {
     if (p.text_layer === "distrusted") notes.push(`page ${p.number}: text layer distrusted (${(p.text_layer_notes ?? []).join("; ")})`);
+    // Text against picture: a text layer that disagreed with the page was replaced by OCR of the picture.
+    for (const n of p.text_layer_notes ?? []) if (n.startsWith("text layer does not match")) notes.push(`page ${p.number}: ${n}`);
   }
   // Page identification (step 2): terms and blank pages are not read. Covers are, for header fields.
   const skipped = model.pages.filter((p) => p.page_type === "terms" || p.page_type === "blank");
@@ -85,11 +87,21 @@ export function extractDocument(
   }
   // One OCR reading cannot verify a value by itself: a second, independent reading must agree (4.4).
   if (ocrPages.size) {
-    const flag = (v: { page?: number; flags?: string[] }) => {
-      if (v.page !== undefined && ocrPages.has(v.page)) v.flags = [...(v.flags ?? []), "single_reading"];
+    let agree = 0, differ = 0, single = 0;
+    const elements = new Map(model.pages.filter((p) => ocrPages.has(p.number)).flatMap((p) => p.elements.map((e) => [e.id, e] as const)));
+    const judge = (v: ExtractedValue) => {
+      if (v.page === undefined || !ocrPages.has(v.page)) return;
+      // An empty cell: the second reading only re-reads words the first one found, so it cannot
+      // confirm that nothing is there.
+      const r = v.grounding.length ? compareReadings(v.grounding, elements) : { outcome: "single" as const, second: undefined };
+      if (r.outcome === "agree") { agree++; return; }
+      if (r.outcome === "differ") { differ++; v.flags = [...(v.flags ?? []), "readings_disagree"]; v.second = r.second; return; }
+      single++;
+      v.flags = [...(v.flags ?? []), "single_reading"];
     };
-    Object.values(read.doc.fields).forEach(flag);
-    read.doc.rows.forEach((r) => Object.values(r).forEach(flag));
+    Object.values(read.doc.fields).forEach(judge);
+    read.doc.rows.forEach((r) => Object.values(r).forEach(judge));
+    notes.push(`second reading: ${agree} value(s) agree, ${differ} differ, ${single} read once`);
   }
   const results = runChecks(read.doc, def, settings, { model });
   const statuses = computeStatuses(read.doc, results);
@@ -97,4 +109,23 @@ export function extractDocument(
     outcome: "read", profile: match.profile, fingerprint: read.fingerprint ?? match.fingerprint,
     doc: read.doc, results, statuses, summary: summarise(statuses), notes: [...notes, ...read.notes],
   };
+}
+
+/**
+ * The two OCR readings of a value's words. "agree" only when every word was read twice and both
+ * readings give the same text (spaces aside); "single" when any word has no second reading.
+ */
+export function compareReadings(grounding: string[], elements: Map<string, Element>): { outcome: "agree" | "differ" | "single"; second?: string } {
+  const words: Element[] = [];
+  for (const id of grounding) {
+    const e = elements.get(id);
+    if (!e) return { outcome: "single" };
+    if (e.kind === "word") words.push(e);
+    else for (const c of e.children ?? []) { const w = elements.get(c); if (w) words.push(w); }
+  }
+  if (!words.length || words.some((w) => w.second_text === undefined || w.second_text === null)) return { outcome: "single" };
+  const first = words.map((w) => w.text).join(" ");
+  const second = words.map((w) => w.second_text!).join(" ");
+  const same = first.replace(/\s+/g, "") === second.replace(/\s+/g, "");
+  return same ? { outcome: "agree" } : { outcome: "differ", second };
 }

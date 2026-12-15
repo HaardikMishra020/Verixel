@@ -17,6 +17,7 @@ export interface StoredValue {
   grounding: string[];
   grounding_page: number | null;
   flags?: string[] | null;
+  second_reading?: string | null;
 }
 
 export interface StoredPage {
@@ -51,6 +52,7 @@ export function documentFromStored(
       grounding: v.grounding ?? [],
       page: v.grounding_page ?? undefined,
       flags: v.flags?.length ? (v.flags as TrustFlag[]) : undefined,
+      ...(v.second_reading != null ? { second: v.second_reading } : {}),
     };
     const [kind, a, b] = v.value_ref.split(":");
     if (kind === "field") doc.fields[a!] = ev;

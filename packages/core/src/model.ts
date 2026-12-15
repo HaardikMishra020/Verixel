@@ -15,6 +15,9 @@ export interface Element {
   col?: number | null;
   children?: string[];
   source: string;
+  /** OCR words: the second, independent reading of the same place (4.4) and its score. */
+  second_text?: string | null;
+  second_score?: number | null;
 }
 
 export interface Page {
@@ -25,6 +28,8 @@ export interface Page {
   /** ocr: the page is a picture and its words come from OCR. */
   text_layer: "trusted" | "distrusted" | "none" | "unknown" | "ocr";
   text_layer_notes?: string[];
+  /** Text against picture: how many numbers were compared with OCR of the page, and which differed. */
+  text_check?: { checked: number; mismatches: { id: string; text: string; seen: string; score: number }[] };
   /** statement, cover, terms, blank or unknown (a picture page OCR has not read). Missing on old models. */
   page_type?: PageType;
   page_type_reason?: string | null;

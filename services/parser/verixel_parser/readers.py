@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
+import re
 from datetime import date, datetime
 
-from .model import DocumentModel, Element, Page
+import pypdfium2 as pdfium
 from PIL import Image, ImageOps
 
-from .ocr import OCR_DPI, engine_name, ocr_words
+from .model import DocumentModel, Element, Page
+from .ocr import OCR_DPI, engine_name, ocr_words, recognize, second_read, second_reader_status
 from .quality import image_quality, page_type
 
 LINE_TOLERANCE = 3.0  # points: words whose tops differ by less are on one line
@@ -60,8 +63,44 @@ def _text_layer_trust(page, words: list[dict]) -> tuple[str, list[str]]:
     invisible = sum(1 for c in page.chars if c.get("non_stroking_color") in ((1,), (1, 1, 1), [1], [1, 1, 1]))
     if invisible / max(len(page.chars), 1) > 0.2:
         notes.append("much of the text is white: possibly hidden text")
-    # The text-against-picture comparison (OCR of sampled regions) arrives in phase 4.
     return ("distrusted" if notes else "trusted"), notes
+
+
+# Text against picture (4.5): numbers in the text layer are compared with OCR of the same place on
+# the rendered page. A text layer can lie (stale text under a picture, edited numbers, broken font
+# maps); the picture is what the bank printed.
+TEXT_CHECK_LIMIT = int(os.environ.get("TEXT_CHECK_LIMIT", "80"))  # number words checked per page; 0 = off
+TEXT_CHECK_MIN_SCORE = 0.9  # an OCR reading below this cannot accuse the text layer
+_DIGITS = re.compile(r"\d")
+
+
+def _digits(text: str) -> str:
+    return "".join(_DIGITS.findall(text))
+
+
+def _check_text_against_picture(page: Page, img, scale: float) -> list[dict] | None:
+    """Mismatches between the text layer's numbers and OCR of the picture; None when not checked."""
+    words = [e for e in page.elements if e.kind == "word" and len(_digits(e.text)) >= 2]
+    if not words or TEXT_CHECK_LIMIT <= 0 or engine_name() == "off":
+        return None
+    if len(words) > TEXT_CHECK_LIMIT:  # spread the sample over the page
+        step = len(words) / TEXT_CHECK_LIMIT
+        words = [words[int(i * step)] for i in range(TEXT_CHECK_LIMIT)]
+    mismatches: list[dict] = []
+    for w in words:
+        pad = 3
+        box = (max(0, int(w.x0 * scale) - pad), max(0, int(w.y0 * scale) - pad),
+               min(img.width, int(w.x1 * scale) + pad), min(img.height, int(w.y1 * scale) + pad))
+        if box[2] - box[0] < 4 or box[3] - box[1] < 4:
+            continue
+        seen = recognize(img.crop(box))
+        if seen is None:
+            return None
+        text, score = seen
+        if score >= TEXT_CHECK_MIN_SCORE and _digits(text) != _digits(w.text):
+            mismatches.append({"id": w.id, "text": w.text, "seen": text, "score": round(score, 3)})
+    page.text_check = {"checked": len(words), "mismatches": mismatches}
+    return mismatches
 
 
 def read_pdf(data: bytes, password: str | None = None) -> DocumentModel:
@@ -83,9 +122,33 @@ def read_pdf(data: bytes, password: str | None = None) -> DocumentModel:
             if trust == "none":
                 _picture_page(page, data, n, password, p)
             else:
-                _classify(page)
+                if trust == "trusted":
+                    _verify_text_layer(page, data, n, password)
+                if page.text_layer != "ocr":
+                    _classify(page)
             pages.append(page)
     return DocumentModel(kind="pdf", sha256=sha256(data), pages=pages)
+
+
+def _verify_text_layer(page: Page, data: bytes, n: int, password: str | None) -> None:
+    """Text against picture; a page whose text layer disagrees with its picture is read from the picture."""
+    if TEXT_CHECK_LIMIT <= 0 or engine_name() == "off":
+        return
+    pdf = pdfium.PdfDocument(data, password=password or None)
+    try:
+        img = pdf[n - 1].render(scale=OCR_DPI / 72).to_pil()
+    finally:
+        pdf.close()
+    bad = _check_text_against_picture(page, img, OCR_DPI / 72)
+    if not bad:
+        return
+    shown = "; ".join(f"text says {m['text']}, page shows {m['seen']}" for m in bad[:3])
+    more = f" and {len(bad) - 3} more" if len(bad) > 3 else ""
+    page.text_layer_notes.append(f"text layer does not match the page picture ({shown}{more}): read from the picture instead")
+    page.elements = []
+    _read_picture(page, n, img, OCR_DPI, 72 / OCR_DPI)
+    if page.text_layer != "ocr":  # the picture could not be read either: nothing on this page is trusted
+        page.text_layer = "distrusted"
 
 
 def _add_words(page: Page, n: int, words: list[dict], source: str) -> None:
@@ -98,12 +161,36 @@ def _add_words(page: Page, n: int, words: list[dict], source: str) -> None:
             wid = f"p{n}-w{wi:04d}"
             child_ids.append(wid)
             page.elements.append(Element(id=wid, kind="word", text=w["text"], x0=w["x0"], y0=w["top"],
-                                         x1=w["x1"], y1=w["bottom"], source=source))
+                                         x1=w["x1"], y1=w["bottom"], source=source,
+                                         second_text=w.get("second_text"), second_score=w.get("second_score")))
         page.elements.append(Element(
             id=f"p{n}-l{li:03d}", kind="line", text=" ".join(w["text"] for w in line),
             x0=min(w["x0"] for w in line), y0=min(w["top"] for w in line),
             x1=max(w["x1"] for w in line), y1=max(w["bottom"] for w in line),
             children=child_ids, source=source))
+
+
+def _second_reading(page: Page, img, words: list[dict]) -> None:
+    """Read every OCR word again from its own crop with the second model (words are in picture pixels)."""
+    status = second_reader_status()
+    if status != "ready":
+        if status != "off":
+            page.text_layer_notes.append(f"second reading not set up: {status}")
+        return
+    differ = 0
+    for w in words:
+        pad = 3
+        box = (max(0, int(w["x0"]) - pad), max(0, int(w["top"]) - pad),
+               min(img.width, int(w["x1"]) + pad), min(img.height, int(w["bottom"]) + pad))
+        if box[2] - box[0] < 4 or box[3] - box[1] < 4:
+            continue
+        got = second_read(img.crop(box))
+        if got is None:
+            return
+        w["second_text"], w["second_score"] = got[0], round(got[1], 3)
+        if got[0].replace(" ", "") != w["text"].replace(" ", ""):
+            differ += 1
+    page.text_layer_notes.append(f"second reading: {len(words)} words, {differ} read differently")
 
 
 def _classify(page: Page) -> None:
@@ -155,6 +242,7 @@ def _read_picture(page: Page, n: int, img, dpi: float | None, to_page: float) ->
     if words is None:
         page.text_layer_notes.append("OCR is switched off")
         return
+    _second_reading(page, img, words)
     scaled = [{**w, "x0": w["x0"] * to_page, "x1": w["x1"] * to_page,
                "top": w["top"] * to_page, "bottom": w["bottom"] * to_page} for w in words]
     page.text_layer = "ocr"

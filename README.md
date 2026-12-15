@@ -56,7 +56,10 @@ from earlier layouts are filled in). To let the investigator propose layouts, se
 Photos and scanned PDFs go through the quality gate (resolution, blur, contrast, skew, cut-off
 edges): a poor page is declined with what is wrong. Pages that pass are read by RapidOCR, a free OCR
 engine that runs on the CPU inside the parser (its models come with `pip install`; set `OCR_ENGINE=off`
-to skip it). A value read once by OCR stays "Needs a look" until a second reading confirms it.
+to skip it). A value read once by OCR stays "Needs a look" until a second reading by a different
+model agrees; that model is fetched once with `python -m verixel_parser.fetch_models` (the Docker image
+does it at build time). On text PDFs, numbers in the text layer are compared with OCR of the page
+picture, and a page whose text disagrees with what it shows is read from the picture instead.
 
 Every call is logged in `model_calls` and stops at the daily cap in the `ai.daily_spend_cap_usd`
 setting ($20 by default).

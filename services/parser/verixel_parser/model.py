@@ -31,6 +31,9 @@ class Element(BaseModel):
     col: int | None = None
     children: list[str] = Field(default_factory=list)
     source: str  # text_layer, sheet, docx, ocr:<engine>
+    # OCR words only: the second, independent reading of the same place (4.4), and its score.
+    second_text: str | None = None
+    second_score: float | None = None
 
 
 class Page(BaseModel):
@@ -45,6 +48,8 @@ class Page(BaseModel):
     page_type_reason: str | None = None
     # For picture pages: resolution, sharpness, contrast, skew, cut edges, issues, too_poor, score.
     quality: dict | None = None
+    # Text against picture: {checked, mismatches: [{id, text, seen, score}]} for text-layer pages.
+    text_check: dict | None = None
     elements: list[Element] = Field(default_factory=list)
 
 

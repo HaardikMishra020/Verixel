@@ -106,7 +106,7 @@ needs no AI call.
 | 3.7 | Aliases (every saved layout's labels; follow the layout's state; pre-fill the map on a new layout and hint the investigator) and corrected examples (kept from every correction with their page region; trusted when someone else approves). Examples are shown to model reading in Phase 4 ✅ |
 | 3.8 | Learning page: every layout, where it came from, documents, approvals, corrections, why it is in its state, AI spend, switch off/on, replay ✅ |
 
-## Phase 4 — Scans and photos 🟡 (quality gate, page types, local OCR and repairs built; second reading and text-vs-picture check to do)
+## Phase 4 — Scans and photos 🟡 (all steps built; to measure on real scans, which only the team can supply)
 
 Goal: scanned statements at 95% field accuracy, with 99% of wrong values caught.
 
@@ -115,8 +115,8 @@ Goal: scanned statements at 95% field accuracy, with 99% of wrong values caught.
 | 4.1 | Quality gate (parser, Pillow): resolution, sharpness, contrast, skew, cut-off edges on picture pages; a page too poor to read is declined with what is wrong and a request for a better copy ✅ (thresholds to tune on real scans) |
 | 4.2 | Page identification: statement / cover / terms / blank / unknown; terms and blank pages are not read; a document with no statement page and no fitting layout is declined ✅ |
 | 4.3 | OCR of picture pages: RapidOCR (PaddleOCR's PP-OCR models on ONNX Runtime, CPU, free, nothing leaves the server) behind an adapter (`OCR_ENGINE`, `off` to skip). Words become the same word/line elements as a text layer, so profiles read scans unchanged. A single OCR reading is never Verified (flag `single_reading`). Scanned copies of the test set (200 dpi, 150 dpi JPEG, photo-like): 100% of 2,055 values, 0 silent errors 🟡 (whole-page OCR, not table crops; real scans not measured yet) |
-| 4.4 | Second reading on hard pages (two OCR engines, or OCR + vision model on the crop) |
-| 4.5 | Text-against-picture check on text-layer PDFs |
+| 4.4 | Second reading: every OCR word is read again from its own crop by a different model (PP-OCRv5 English, `OCR_SECOND_ENGINE`); code compares them per value. Agreeing values go forward to the checks and can be Verified; differing ones are Needs a look with both readings ("two readings disagree: 8,340.00 and 3,340.00"); empty cells and words read once stay Needs a look. The model is fetched at build time (`python -m verixel_parser.fetch_models`, SHA-256 checked), never at run time. Scanned test set: 1,145 values agree, 1 differs (a narration read "APRIL" and "APRII", sent to review), 0 silent errors; 30-35% of values on a scan are now Verified, the rest are empty cells or values no check covers ✅ |
+| 4.5 | Text against picture: up to 80 numbers per text-layer page are compared with OCR of the same place on the rendered page; a confident mismatch replaces the page's text with OCR of the picture and says why ("text says 7,735.42, page shows 1,735.42"). No false alarms on 3,912 numbers from honest PDFs ✅ |
 | 4.6 | Repair suggestions: missed row, swapped debit/credit, misread digit (8/3, 1/7, 0/8, 5/6, 6/8), only when one explanation fixes a failed check and breaks nothing; before/after with one-click accept or dismiss ✅ |
 
 ## Phase 5 — Words and safety ⬜
