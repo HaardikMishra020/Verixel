@@ -1,12 +1,13 @@
 import { ConflictException, Injectable, UnprocessableEntityException } from "@nestjs/common";
 import {
-  bankStatement, extractDocument, layoutProfileSchema, linesOf, mappingFromProfile, profileFromMapping,
+  bankStatement, extractDocument, findKnownLabels, layoutProfileSchema, linesOf, mappingFromProfile, profileFromMapping,
   toExtractionOutput, type LayoutMapping, type LayoutProfile,
 } from "@verixel/core";
 import { Db } from "../db/db";
 import { PipelineQueue } from "../queue/pipeline-queue";
 import type { User } from "../auth/auth.service";
 import { DocumentsService } from "./documents.service";
+import { knownAliases } from "../learning/aliases";
 
 const def = bankStatement;
 
@@ -37,6 +38,8 @@ export class LayoutService {
       firstLines,
       columns: [...Object.keys(def.table?.columns ?? {}), "amount", "type"],
       fields: Object.keys(def.fields),
+      // Labels learned from other layouts that occur on this page: a head start for mapping it.
+      known: current ? [] : findKnownLabels(model, await knownAliases(this.db, def.name)),
     };
   }
 

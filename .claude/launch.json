@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@verixel/web", "dev"], "port": 3000 },
-    { "name": "api", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@verixel/api", "dev"], "port": 4000 },
+    { "name": "api", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@verixel/api", "serve"], "port": 4000 },
     { "name": "worker", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@verixel/worker", "dev"], "port": 4999 },
     { "name": "parser", "runtimeExecutable": "services/parser/.venv/Scripts/python.exe", "runtimeArgs": ["-m", "uvicorn", "--app-dir", "services/parser", "verixel_parser.app:app", "--port", "8000"], "port": 8000 }
   ]

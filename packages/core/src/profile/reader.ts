@@ -5,6 +5,9 @@ import { parseDate } from "../types/date.js";
 import { readTyped } from "../types/read.js";
 import type { LayoutProfile } from "./schema.js";
 
+/** An amount as printed in a money column: 1,23,456.78 or 2,416.00 (optionally signed or Dr/Cr-suffixed). */
+const AMOUNT = /^[-+(]?\d{1,3}(?:,\d{2,3})*\.\d{2}\)?(?:\s*(?:Dr|Cr|DR|CR))?$/;
+
 /**
  * Code reads every value it can. Given a document model and a layout profile, the reader finds the
  * header fields and the transactions table, joins multi-line narrations, carries the table across
@@ -260,6 +263,7 @@ export function readWithProfile(model: DocumentModel, profile: LayoutProfile, de
   let inTable = false;
   let rowsOnThisPage = 0;
   let currentPage = -1;
+  let pausedPage = -1;
 
   for (const line of lines) {
     if (line.page !== currentPage) {
@@ -291,6 +295,17 @@ export function readWithProfile(model: DocumentModel, profile: LayoutProfile, de
       continue;
     }
     const current = drafts[drafts.length - 1];
+    if (pausedPage === line.page) {
+      if (line.text.trim()) notes.push(`line ${line.id} ignored after the table stopped: "${line.text.slice(0, 60)}"`);
+      continue;
+    }
+    // A wrapped narration never carries an amount. A dateless line with one is a total, a summary
+    // or a footer: the table stops on this page instead of gluing it onto the last row.
+    if (line.tokens.some((tok) => AMOUNT.test(tok.text.trim()))) {
+      pausedPage = line.page;
+      notes.push(`line ${line.id}: has an amount but no date, so the table stops on this page: "${line.text.slice(0, 60)}"`);
+      continue;
+    }
     // On a carried-over page, text above the first row is page furniture, not a continuation.
     if (t.continuation === "append_narration" && current && (rowsOnThisPage > 0 || current.page === line.page)) {
       for (const [name, toks] of cells) {

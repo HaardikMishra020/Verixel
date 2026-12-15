@@ -12,7 +12,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <a href="/" className="brand">Verixel</a>
           <nav>
             <a href="/">Documents</a>
-            <span className="soon" title="Phase 3">Learning</span>
+            <a href="/learning">Learning</a>
             <span className="soon" title="Test-set dashboard">Test set</span>
           </nav>
           <span className="spacer" />

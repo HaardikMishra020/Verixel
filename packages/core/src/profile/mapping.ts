@@ -30,7 +30,7 @@ export type MappingResult = { ok: true; profile: LayoutProfile } | { ok: false; 
 export function profileFromMapping(
   m: LayoutMapping,
   def: DocumentTypeDefinition,
-  opts: { id?: string; layoutVersion?: number; base?: LayoutProfile } = {},
+  opts: { id?: string; layoutVersion?: number; base?: LayoutProfile; source?: LayoutProfile["source"] } = {},
 ): MappingResult {
   const errors: string[] = [];
   const known = new Set([...Object.keys(def.table?.columns ?? {}), "amount", "type"]);
@@ -75,7 +75,7 @@ export function profileFromMapping(
     issuer: m.issuer.trim(),
     layoutVersion: opts.layoutVersion ?? 1,
     state: "candidate",
-    source: "map-correction",
+    source: opts.source ?? "map-correction",
     identify: { anyText: [m.identifyText?.trim() || m.issuer.trim()] },
     header,
     table: {

@@ -9,7 +9,8 @@
     "start": "node dist/main.js",
     "test": "echo \"api: no tests yet\"",
     "invite": "node --env-file-if-exists=../../.env dist/invite-cli.js",
-    "build:watch": "tsc -p tsconfig.json -w"
+    "build:watch": "tsc -p tsconfig.json -w",
+    "serve": "node --env-file-if-exists=../../.env dist/main.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

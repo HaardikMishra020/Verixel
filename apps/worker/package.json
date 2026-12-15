@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
+    "@verixel/ai": "workspace:*",
     "@verixel/core": "workspace:*",
     "bullmq": "^6.7.14",
     "ioredis": "^6.1.1",

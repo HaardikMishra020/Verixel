@@ -13,8 +13,9 @@ what it cannot prove. Indian bank statements are the first document type.
 
 | Path | What |
 | --- | --- |
-| `packages/core` | `money`/`date`/`ifsc` types, `defineDocumentType()`, check runner, ledger checks, statuses, scorer |
-| `apps/api` | NestJS API (files today; documents, review, learning, export to come) |
+| `packages/core` | `money`/`date`/`ifsc` types, `defineDocumentType()`, layout profiles and the code reader, check runner, ledger checks, statuses, scorer |
+| `packages/ai` | AI gateway (model pin, masking, cost log, spend cap) and the new-layout investigator |
+| `apps/api` | NestJS API: sign-in, files, documents, review, corrections, approval, export, learning |
 | `apps/worker` | BullMQ worker for the eleven pipeline steps |
 | `apps/web` | Next.js web app |
 | `services/parser` | Python FastAPI parser: document model with stable element IDs |
@@ -43,6 +44,18 @@ pnpm --filter @verixel/api invite you@example.com "Your Name" admin
 
 Or the whole stack in containers: `docker compose up --build`.
 
+AI is off by default: a new layout goes to review for a person to map on the page (labels learned
+from earlier layouts are filled in). To let the investigator propose layouts, set `AI_PROVIDER` in
+`.env` to one of:
+
+- `anthropic`: Claude. Run `ant auth login`, or set `ANTHROPIC_API_KEY`. Model: the `ai.model` setting.
+- `groq`: a model on Groq. Set `GROQ_API_KEY`. Model: the `ai.groq_model` setting (any Groq model with
+  tool calling). Add its price to the `ai.prices` setting, e.g. `{"openai/gpt-oss-120b": [0.15, 0.6]}`
+  (USD per million input and output tokens); unpriced models count at $10/$50 so the cap errs safe.
+
+Every call is logged in `model_calls` and stops at the daily cap in the `ai.daily_spend_cap_usd`
+setting ($20 by default).
+
 Parser service:
 
 ```sh
@@ -54,7 +67,8 @@ python -m venv .venv && .venv/Scripts/pip install -e ".[dev]"   # bin/ on Linux/
 ## Test
 
 ```sh
-pnpm --filter @verixel/core test     # types, checks, statuses, scorer
+pnpm --filter @verixel/core test     # types, checks, statuses, reader, scorer
+pnpm --filter @verixel/ai test       # gateway and investigator, with a scripted model (no API calls)
 pnpm synth                           # write made-up statements and the synthetic profile
 pnpm testset:run                     # read testset/files through the parser + code reader (parser must be running)
 pnpm score                           # score testset/outputs against known answers

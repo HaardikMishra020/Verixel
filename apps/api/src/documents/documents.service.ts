@@ -24,7 +24,7 @@ export interface DocRow {
   [k: string]: unknown;
 }
 
-interface ValueRow extends StoredValue {
+export interface ValueRow extends StoredValue {
   id: string;
   value_version: number;
   status: string;
@@ -51,7 +51,7 @@ export class DocumentsService {
     return doc as DocRow;
   }
 
-  private async loadValues(id: string, client?: PoolClient): Promise<ValueRow[]> {
+  async loadValues(id: string, client?: PoolClient): Promise<ValueRow[]> {
     const run = client ? client.query.bind(client) : this.db.pool.query.bind(this.db.pool);
     const { rows } = await run(
       `select distinct on (value_ref) id, value_ref, value_version, raw_text, value, grounding, grounding_page,
@@ -251,7 +251,10 @@ export class DocumentsService {
         definition: { name: def.name, version: def.version },
         profile: doc.profile ? { id: doc.profile, state: doc.profile_state } : null,
         checks: { tolerancePaise: await this.setting("checks.money_tolerance_paise", 0) },
-        models: [], // no AI model reads text files
+        // AI never reads values; it may have proposed the layout that did.
+        models: await client.query(
+          `select distinct purpose, provider, model, prompt_version from model_calls where document_id = $1 and error is null`, [id])
+          .then((r) => r.rows),
         engine: "@verixel/core 0.1.0",
       };
       await client.query(

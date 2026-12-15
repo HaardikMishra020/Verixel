@@ -3,6 +3,7 @@ import {
   allRefs, bankStatement, extractDocument, getValue, layoutProfileSchema, type DocumentModel, type LayoutProfile,
 } from "@verixel/core";
 import { pool, q } from "./db.js";
+import { aiEnabled, investigate, saveCandidate } from "./ai.js";
 import { fetchDocumentModel, PasswordRequiredError } from "./parser.js";
 import { getObject } from "./storage.js";
 
@@ -54,14 +55,33 @@ export async function processDocument(job: ProcessJob) {
   const profiles = await loadProfiles();
   const forced = job.profileId ? profiles.find((p) => p.id === job.profileId) : undefined;
   if (job.profileId && !forced) return finish("failed", { reason: "the chosen layout profile is retired or missing" });
-  const run = await timed("read_and_check", async () =>
+  let run = await timed("read_and_check", async () =>
     extractDocument(model, profiles.map((p) => p.profile), bankStatement, undefined, forced?.profile));
   if (run.outcome === "declined") return finish("declined", { reason: run.reason, notes: run.notes });
-  if (run.outcome === "new_layout") return finish("in_review", { reason: `new layout: ${run.reason}`, notes: run.notes });
+  const matchedId = run.outcome === "read" ? run.profile.id : null;
+  let profileId = forced?.id ?? profiles.find((p) => p.profile.id === matchedId)?.id;
+  const notes: string[] = [];
 
-  await timed("store_values", () => storeValues(job.documentId, run));
-  const profileId = forced?.id ?? profiles.find((p) => p.profile.id === run.profile.id)?.id;
-  return finish("in_review", { notes: run.notes, summary: run.summary, profileId, fingerprint: run.fingerprint });
+  if (run.outcome === "new_layout") {
+    if (!aiEnabled()) return finish("in_review", { reason: `new layout: ${run.reason}`, notes: run.notes });
+    // Step 6: the investigator proposes a layout by element IDs; code applies it as a candidate.
+    const inv = await timed("investigate", () => investigate(job.documentId, model));
+    steps[steps.length - 1]!.outcome = inv.ok ? `proposed in ${inv.steps} tool calls` : "no layout";
+    if (!inv.ok || !inv.profile) {
+      return finish("in_review", {
+        reason: `new layout: ${inv.reason ?? run.reason}`,
+        notes: [...run.notes, ...inv.notes.map((n) => `investigator: ${n}`)],
+      });
+    }
+    const saved = await saveCandidate(inv.profile, job.documentId, inv.notes);
+    profileId = saved.id;
+    notes.push(`layout proposed by the investigator as candidate ${saved.profile.id}`, ...inv.notes.map((n) => `investigator: ${n}`));
+    run = await timed("read_and_check", async () => extractDocument(model, [], bankStatement, undefined, saved.profile));
+    if (run.outcome !== "read") return finish("in_review", { reason: `new layout: ${run.reason}`, notes: [...notes, ...run.notes] });
+  }
+
+  await timed("store_values", () => storeValues(job.documentId, run as Extract<typeof run, { outcome: "read" }>));
+  return finish("in_review", { notes: [...notes, ...run.notes], summary: run.summary, profileId, fingerprint: run.fingerprint });
 }
 
 async function loadProfiles(): Promise<{ id: string; profile: LayoutProfile }[]> {

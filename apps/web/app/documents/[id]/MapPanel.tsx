@@ -8,9 +8,11 @@ interface Mapping {
   columns: Record<string, string>; header?: Record<string, string>;
   skipLinesStarting?: string[]; endLinesStarting?: string[];
 }
+interface Known { kind: "column" | "field"; field: string; label: string; state: string; layouts: number }
 interface LayoutInfo {
   profile: { id: string; state: string; source: string } | null;
   mapping: Mapping | null; firstLines: string[]; columns: string[]; fields: string[];
+  known: Known[];
 }
 interface Preview {
   outcome: string; reason?: string; rows?: number; summary?: Record<Status, number>; headerFound?: boolean;
@@ -45,7 +47,11 @@ export function MapPanel({ docId, picked, onClearPicked, onSaved, onClose }: {
   useEffect(() => {
     api<LayoutInfo>(`/documents/${docId}/layout`).then((i) => {
       setInfo(i);
-      const base = i.mapping ?? { issuer: "", identifyText: i.firstLines[0] ?? "", columns: {}, header: {} };
+      // A new layout starts from the labels other layouts taught us, where they occur on this page.
+      const fromKnown = (kind: Known["kind"]) =>
+        Object.fromEntries(i.known.filter((k) => k.kind === kind).map((k) => [k.field, k.label]));
+      const base = i.mapping ??
+        { issuer: "", identifyText: i.firstLines[0] ?? "", columns: fromKnown("column"), header: fromKnown("field") };
       setM({ ...base, header: base.header ?? {} });
       setSkip((base.skipLinesStarting ?? ["Page Total"]).join(", "));
       setEnd((base.endLinesStarting ?? []).join(", "));
@@ -89,6 +95,15 @@ export function MapPanel({ docId, picked, onClearPicked, onSaved, onClose }: {
         saved as a new <strong>candidate</strong> layout for this bank: values it reads stay at “Needs a look” until
         documents read with it are approved.
       </p>
+      {!info.mapping && info.known.length > 0 && (
+        <p className="known-note small">
+          Filled in from labels learned on other layouts:{" "}
+          {info.known.map((k, n) => (
+            <span key={`${k.kind}:${k.field}`}>{n > 0 && " · "}“{k.label}” → {label(k.field)}{" "}
+              <span className="muted">({k.state}, {k.layouts} layout{k.layouts === 1 ? "" : "s"})</span></span>
+          ))}. Check them with Preview before saving.
+        </p>
+      )}
       <div className="picked-bar">
         Picked: {picked ? <strong>“{picked}”</strong> : <span className="muted">nothing (click words on the page)</span>}
         {picked && <> · <button className="link" onClick={onClearPicked}>clear</button></>}

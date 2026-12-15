@@ -6,6 +6,7 @@ import type { AuthedRequest } from "../auth/auth.guard";
 import { DocumentsService } from "./documents.service";
 import { toCsv, toXlsx } from "./export";
 import { LayoutService } from "./layout.service";
+import { LearningService } from "../learning/learning.service";
 import type { LayoutMapping } from "@verixel/core";
 
 @Controller("documents")
@@ -13,6 +14,7 @@ export class DocumentsController {
   constructor(
     private readonly db: Db, private readonly queue: PipelineQueue,
     private readonly docs: DocumentsService, private readonly layout: LayoutService,
+    private readonly learning: LearningService,
   ) {}
 
   @Get()
@@ -46,15 +48,21 @@ export class DocumentsController {
 
   /** Edit a value. It must be found on the page, or be marked not on the page with a reason. */
   @Post(":id/corrections")
-  correct(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest,
+  async correct(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest,
           @Body() body: { value_ref?: string; raw?: string; not_on_page?: boolean; reason?: string }) {
-    return this.docs.correct(id, req.user, body ?? {});
+    const r = await this.docs.correct(id, req.user, body ?? {});
+    // A correction counts against the layout that read the value, and is kept as an example.
+    await this.learning.onCorrected(id, body?.value_ref);
+    return r;
   }
 
   @Post(":id/approve")
-  approve(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest,
+  async approve(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest,
           @Body() body: { accepted?: { value_ref: string; reason: string }[] }) {
-    return this.docs.approve(id, req.user, body?.accepted ?? []);
+    const r = await this.docs.approve(id, req.user, body?.accepted ?? []);
+    // An approval counts for the layout, and may earn a candidate its trust (after replay).
+    const learning = await this.learning.onApproved(id, req.user.email);
+    return { ...r, learning };
   }
 
   /** Map on the page: the current mapping, a preview of a new one, or save it and re-read. */

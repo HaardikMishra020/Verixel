@@ -103,3 +103,16 @@ td.v.sel, .sheet td.sel { outline: 2px solid var(--accent); outline-offset: -2px
 .mapper table { border-collapse: collapse; font-size: 12px; width: 100%; }
 .mapper td, .mapper th { border-bottom: 1px solid #efefea; padding: .15rem .3rem; text-align: left; }
 .dialog textarea { width: 100%; min-height: 7rem; font: inherit; padding: .4rem; border: 1px solid var(--line); border-radius: 4px; }
+
+/* Learning page */
+.lstate { font-size: 12px; font-weight: 600; padding: .05rem .5rem; border-radius: 99px; }
+.ls-trusted { background: #e5f4ea; color: #1d6b3a; }
+.ls-candidate { background: #fdf1dc; color: #8a5a00; }
+.ls-retired { background: #eee; color: #666; }
+td.actions { white-space: nowrap; }
+td.actions > div { display: flex; gap: .35rem; align-items: center; }
+
+.known-note { background: #f1f7ff; border: 1px solid #cfe0f7; border-radius: 6px; padding: .4rem .6rem; }
+h3.section { margin-top: 2rem; }
+td.region { max-width: 22rem; font-family: ui-monospace, monospace; font-size: .75rem; }
+.alias-use { display: flex; gap: .4rem; align-items: center; margin: .1rem 0; }

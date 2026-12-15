@@ -1,0 +1,224 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { api, AuthError, postJson } from "../lib/api";
+import { label } from "../lib/format";
+import { SignInNotice } from "../session";
+
+interface Profile {
+  id: string; name: string; issuer: string; state: "candidate" | "trusted" | "retired"; source: string;
+  origin: { document: string; name: string | null } | null;
+  documents: number; approved_docs: number; corrections: number;
+  state_reason: string | null; state_changed_by: string | null; state_changed_at: string; created_at: string;
+  ai_cost_usd: number | null; columns: Record<string, string>;
+}
+interface Ai { today_usd: number; calls_today: number; month_usd: number; cap_usd: number; provider: string | null }
+interface Alias {
+  id: string; kind: "column" | "field"; field: string; label: string; state: Profile["state"]; switched_off: boolean;
+  state_reason: string | null; profile_name: string; issuer: string; source: string; documents: number;
+}
+interface Reading { raw: string | null; value: unknown }
+interface Example {
+  id: string; value_ref: string; field: string; state: Profile["state"]; state_reason: string | null; created_by: string;
+  created_at: string; document_id: string; document_name: string | null; profile_name: string | null;
+  region: { page: number; lines: string[] } | null;
+  reading: { wrong: Reading; right: Reading; reason: string | null; not_on_page: boolean };
+}
+interface Replay { documents: number; differences: { document: string; value_ref: string; approved: unknown; read: unknown }[] }
+
+/** One row per label and field, listing every layout that prints it. */
+function groupAliases(list: Alias[]) {
+  const groups = new Map<string, { key: string; kind: Alias["kind"]; field: string; label: string; items: Alias[] }>();
+  for (const a of list) {
+    const key = `${a.kind}|${a.field}|${a.label.replace(/:$/, "").toLowerCase()}`;
+    const g = groups.get(key) ?? { key, kind: a.kind, field: a.field, label: a.label.replace(/:$/, ""), items: [] };
+    g.items.push(a);
+    groups.set(key, g);
+  }
+  return [...groups.values()];
+}
+
+const SOURCE: Record<string, string> = {
+  "hand-written": "written by a developer",
+  investigator: "proposed by the AI investigator",
+  "map-correction": "mapped on the page by a reviewer",
+};
+
+/**
+ * Everything Verixel has learned, where it came from, what it does and how it is doing, with a
+ * switch to turn any of it off: layouts, the labels they taught (aliases) and corrected examples.
+ */
+export default function Learning() {
+  const [profiles, setProfiles] = useState<Profile[] | null>(null);
+  const [ai, setAi] = useState<Ai | null>(null);
+  const [aliases, setAliases] = useState<Alias[]>([]);
+  const [examples, setExamples] = useState<Example[]>([]);
+  const [me, setMe] = useState<{ role: string } | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [replay, setReplay] = useState<{ id: string; r: Replay } | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [p, a, m, al, ex] = await Promise.all([
+        api<Profile[]>("/learning/profiles"), api<Ai>("/learning/ai"), api<{ role: string }>("/auth/me"),
+        api<Alias[]>("/learning/aliases"), api<Example[]>("/learning/examples"),
+      ]);
+      setProfiles(p); setAi(a); setMe(m); setAliases(al); setExamples(ex);
+    } catch (e) { if (e instanceof AuthError) setSignedOut(true); else setMsg((e as Error).message); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function act(p: Profile, action: "retire" | "restore" | "evaluate") {
+    setMsg(null);
+    try {
+      const r = await postJson<{ promoted?: boolean; reason?: string | null }>(`/learning/profiles/${p.id}/${action}`, {});
+      setMsg(action === "retire" ? `${p.name} switched off` : r.promoted ? `${p.name} is now trusted` : `${p.name} stays a candidate: ${r.reason}`);
+      await load();
+    } catch (e) { setMsg((e as Error).message); }
+  }
+  async function toggle(kind: "aliases" | "examples", id: string, on: boolean, what: string) {
+    setMsg(null);
+    try {
+      await postJson(`/learning/${kind}/${id}/${on ? "on" : "off"}`, {});
+      setMsg(`${what} switched ${on ? "on" : "off"}`);
+      await load();
+    } catch (e) { setMsg((e as Error).message); }
+  }
+  async function showReplay(p: Profile) {
+    setReplay({ id: p.id, r: await api<Replay>(`/learning/profiles/${p.id}/replay`) });
+  }
+
+  if (signedOut) return <main><SignInNotice /></main>;
+  if (!profiles) return <main className="muted">{msg ?? "Loading…"}</main>;
+  const admin = me?.role === "admin";
+
+  return (
+    <main>
+      <h2>Learning</h2>
+      <p className="muted">
+        Every layout Verixel can read. A new layout starts as a <strong>candidate</strong>: what it reads stays at “Needs a look”.
+        It becomes <strong>trusted</strong> only after enough documents read with it were approved by different people and a replay
+        reads every one of them exactly as approved. Corrections count against it: a trusted layout that keeps being corrected
+        goes back to candidate, and a candidate is switched off.
+      </p>
+      {ai && (
+        <p className="small">
+          AI investigator: <strong>{ai.provider ? `on (${ai.provider === "groq" ? "Groq" : "Claude"})` : "off"}</strong> · today ${ai.today_usd.toFixed(2)} of ${ai.cap_usd.toFixed(2)} cap
+          in {ai.calls_today} call{ai.calls_today === 1 ? "" : "s"} · this month ${ai.month_usd.toFixed(2)}
+        </p>
+      )}
+      {msg && <div className="notice">{msg}</div>}
+      <table className="list">
+        <thead>
+          <tr><th>Layout</th><th>State</th><th>Where it came from</th><th className="num">Documents</th><th className="num">Approved</th><th className="num">Corrections</th><th>Why</th>{admin && <th />}</tr>
+        </thead>
+        <tbody>
+          {profiles.map((p) => (
+            <tr key={p.id}>
+              <td>
+                <strong>{p.issuer}</strong> <span className="muted small">{p.name}</span>
+                <div className="muted small">{Object.entries(p.columns).map(([k, v]) => `${label(k)} “${v}”`).join(" · ")}</div>
+              </td>
+              <td><span className={`lstate ls-${p.state}`}>{label(p.state)}</span></td>
+              <td className="small">
+                {SOURCE[p.source] ?? p.source}
+                {p.origin && <> from <a href={`/documents/${p.origin.document}`}>{p.origin.name ?? "a document"}</a></>}
+                {p.ai_cost_usd != null && <span className="muted"> · AI ${p.ai_cost_usd.toFixed(3)}</span>}
+                <div className="muted">{new Date(p.created_at).toLocaleDateString("en-IN")}</div>
+              </td>
+              <td className="num">{p.documents}</td>
+              <td className="num">{p.approved_docs}</td>
+              <td className="num">{p.corrections}</td>
+              <td className="small">{p.state_reason ?? ""}{p.state_changed_by && p.state_changed_by !== "system" ? <span className="muted"> ({p.state_changed_by})</span> : null}</td>
+              {admin && (
+                <td className="actions"><div>
+                  {p.state !== "retired"
+                    ? <button className="btn" onClick={() => act(p, "retire")} title="stop using this layout">Switch off</button>
+                    : <button className="btn" onClick={() => act(p, "restore")} title="use it again, as a candidate">Switch on</button>}
+                  {p.state === "candidate" && <button className="btn" onClick={() => act(p, "evaluate")} title="check approvals and replay now">Check now</button>}
+                  <button className="link" onClick={() => showReplay(p)}>Replay</button>
+                </div></td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h3 className="section">Labels <span className="muted small">aliases: words a layout prints for a field</span></h3>
+      <p className="muted small">
+        Learned from every saved layout and trusted with it. On a new layout they fill in the map and give the AI investigator
+        hints; code still reads and checks every value.
+      </p>
+      <table className="list">
+        <thead><tr><th>Label</th><th>Means</th><th>Layouts that print it</th><th className="num">Documents</th></tr></thead>
+        <tbody>
+          {groupAliases(aliases).map((g) => (
+            <tr key={g.key}>
+              <td>“{g.label}”</td>
+              <td>{label(g.field)} <span className="muted small">{g.kind === "column" ? "column" : "header field"}</span></td>
+              <td className="small">
+                {g.items.map((a) => (
+                  <div key={a.id} className="alias-use">
+                    <span className={`lstate ls-${a.state}`}>{label(a.state)}</span> {a.issuer}{" "}
+                    <span className="muted" title={a.state_reason ?? ""}>{a.profile_name}</span>
+                    {admin && (a.switched_off
+                      ? <button className="link" onClick={() => toggle("aliases", a.id, true, `“${a.label}” for ${a.issuer}`)}>switch on</button>
+                      : <button className="link" onClick={() => toggle("aliases", a.id, false, `“${a.label}” for ${a.issuer}`)}>switch off</button>)}
+                  </div>
+                ))}
+              </td>
+              <td className="num">{g.items.reduce((n, a) => n + a.documents, 0)}</td>
+            </tr>
+          ))}
+          {!aliases.length && <tr><td colSpan={4} className="muted">No labels yet.</td></tr>}
+        </tbody>
+      </table>
+
+      <h3 className="section">Corrected examples <span className="muted small">a region of a page and its right reading</span></h3>
+      <p className="muted small">
+        Kept from every correction, for the layout that read it. Trusted once someone other than the person who corrected it
+        approves the document. Model reading of scans will use them as examples (Phase 4).
+      </p>
+      <table className="list">
+        <thead><tr><th>Document</th><th>Value</th><th>Read</th><th>Right</th><th>On the page</th><th>State</th>{admin && <th />}</tr></thead>
+        <tbody>
+          {examples.map((e) => (
+            <tr key={e.id}>
+              <td className="small"><a href={`/documents/${e.document_id}`}>{e.document_name ?? e.document_id.slice(0, 8)}</a>
+                <div className="muted">{e.profile_name ?? "no layout"} · {e.created_by}</div></td>
+              <td><code>{e.value_ref}</code></td>
+              <td className="small">{e.reading.wrong.raw ?? <span className="muted">nothing</span>}</td>
+              <td className="small">{e.reading.not_on_page ? <span className="muted">not on the page</span> : e.reading.right.raw}
+                {e.reading.reason && <div className="muted">{e.reading.reason}</div>}</td>
+              <td className="small region">{e.region ? e.region.lines.join(" ⏎ ") : <span className="muted">—</span>}</td>
+              <td className="small"><span className={`lstate ls-${e.state}`}>{label(e.state)}</span>
+                <div className="muted">{e.state_reason}</div></td>
+              {admin && <td className="actions"><div>
+                {e.state === "retired"
+                  ? <button className="btn" onClick={() => toggle("examples", e.id, true, "Example")}>Switch on</button>
+                  : <button className="btn" onClick={() => toggle("examples", e.id, false, "Example")}>Switch off</button>}
+              </div></td>}
+            </tr>
+          ))}
+          {!examples.length && <tr><td colSpan={7} className="muted">No corrections yet.</td></tr>}
+        </tbody>
+      </table>
+      {replay && (
+        <div className="modal" onClick={() => setReplay(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>Replay</h3>
+            <p>Read {replay.r.documents} approved document{replay.r.documents === 1 ? "" : "s"} again with this layout:{" "}
+              {replay.r.differences.length ? <strong>{replay.r.differences.length} value(s) differ from what was approved.</strong> : "every value matches what was approved."}</p>
+            {replay.r.differences.length > 0 && (
+              <table className="list small"><thead><tr><th>Document</th><th>Value</th><th>Approved</th><th>Read now</th></tr></thead>
+                <tbody>{replay.r.differences.slice(0, 30).map((d, i) => (
+                  <tr key={i}><td><a href={`/documents/${d.document}`}>{d.document.slice(0, 8)}</a></td><td><code>{d.value_ref}</code></td>
+                    <td>{JSON.stringify(d.approved)}</td><td>{JSON.stringify(d.read)}</td></tr>))}</tbody></table>
+            )}
+            <div className="row"><span className="spacer" /><button className="btn" onClick={() => setReplay(null)}>Close</button></div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

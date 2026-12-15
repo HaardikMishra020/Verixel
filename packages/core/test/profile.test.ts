@@ -197,3 +197,24 @@ describe("map on the page", () => {
       "map either debit/credit columns or one amount column, not both"]));
   });
 });
+
+describe("continuation lines", () => {
+  it("a dateless line with an amount stops the table on its page instead of joining the last row", async () => {
+    const { profileFromMapping, extractDocument } = await import("../src/index.js");
+    const { model, known } = syntheticStatement({ rows: 14, rowsPerPage: 8, seed: 41 });
+    const r = profileFromMapping({
+      issuer: "Synthetic Bank", identifyText: "Synthetic Bank Ltd",
+      columns: { date: "Date", narration: "Narration", debit: "Withdrawal", credit: "Deposit", balance: "Balance" },
+      header: { account_number: "Account No", ifsc: "IFSC", closing_balance: "Closing Balance", opening_balance: "Opening Balance",
+                period_from: "Statement Period", period_to: "Statement Period" },
+      // No skip or end rules: the page total and closing line must not leak into rows.
+    }, bankStatement);
+    if (!r.ok) throw new Error(r.errors.join());
+    const run = extractDocument(model, [], bankStatement, undefined, r.profile);
+    if (run.outcome !== "read") throw new Error(run.reason);
+    const out = toExtractionOutput(known.id, run.doc, run.statuses);
+    expect(scoreDocument(known, out)).toMatchObject({ wrong: 0, rowsFound: 14 });
+    expect(out.rows.at(-1)!.narration!.value).toBe(known.rows.at(-1)!.narration);
+    expect(run.notes.join(" ")).toMatch(/has an amount but no date/);
+  });
+});

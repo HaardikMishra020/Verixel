@@ -1,0 +1,48 @@
+import { Controller, Get, Param, ParseUUIDPipe, Post, Req } from "@nestjs/common";
+import { AdminOnly, type AuthedRequest } from "../auth/auth.guard";
+import { LearningService } from "./learning.service";
+
+/** The Learning page: every learned layout, where it came from, how it is doing, and a switch. */
+@Controller("learning")
+export class LearningController {
+  constructor(private readonly learning: LearningService) {}
+
+  @Get("profiles")
+  list() { return this.learning.list(); }
+
+  @Get("ai")
+  ai() { return this.learning.aiSpend(); }
+
+  @AdminOnly()
+  @Post("profiles/:id/retire")
+  retire(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest) { return this.learning.retire(id, req.user); }
+
+  @AdminOnly()
+  @Post("profiles/:id/restore")
+  restore(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest) { return this.learning.restore(id, req.user); }
+
+  @AdminOnly()
+  @Post("profiles/:id/evaluate")
+  evaluate(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest) { return this.learning.evaluate(id, req.user.email); }
+
+  @Get("aliases")
+  aliases() { return this.learning.aliases(); }
+
+  @AdminOnly()
+  @Post("aliases/:id/:onOff")
+  setAlias(@Param("id", ParseUUIDPipe) id: string, @Param("onOff") onOff: string, @Req() req: AuthedRequest) {
+    return this.learning.setAlias(id, onOff === "on", req.user);
+  }
+
+  @Get("examples")
+  examples() { return this.learning.examples(); }
+
+  @AdminOnly()
+  @Post("examples/:id/:onOff")
+  setExample(@Param("id", ParseUUIDPipe) id: string, @Param("onOff") onOff: string, @Req() req: AuthedRequest) {
+    return this.learning.setExample(id, onOff === "on", req.user);
+  }
+
+  @Get("profiles/:id/replay")
+  replay(@Param("id", ParseUUIDPipe) id: string) { return this.learning.replay(id); }
+}

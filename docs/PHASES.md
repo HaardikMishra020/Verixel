@@ -90,21 +90,21 @@ Goal: a reviewer clears a flagged statement in under 5 minutes; every correction
 | 2.10 | Value versions and the `corrections` audit trail ✅ |
 | 2.11 | "Report a problem" button (note + page + selected value; admin list at `GET /problems`) ✅; end-to-end smoke test (API level, `pnpm smoke`) ✅, browser-level ⬜ |
 
-## Phase 3 — AI on new layouts ⬜
+## Phase 3 — AI on new layouts 🟡 (built and tested with scripted models; first real-model run pending)
 
 Goal: a new bank's layout gets a working candidate profile with no developer; its second statement
 needs no AI call.
 
 | # | Milestone |
 | --- | --- |
-| 3.1 | AI gateway module: model pin, prompt versions, masking, cost/time log in `model_calls`, retries, daily spend cap |
-| 3.2 | Extract by reference: model returns element IDs only; code resolves them |
-| 3.3 | New-layout investigator agent (read-only tools, 12-step limit) → draft profile |
-| 3.4 | Candidate profiles; new/candidate profile caps values at Needs a look |
-| 3.5 | Learning lifecycle candidate → trusted → retired, thresholds in `settings` |
-| 3.6 | Replay on past approved documents before trust |
-| 3.7 | Aliases and corrected examples as learned data |
-| 3.8 | Learning page: every item, origin, effect, usage, one-click off |
+| 3.1 | AI gateway (`packages/ai`): providers Claude (Anthropic) and Groq (`AI_PROVIDER`), model pins (`ai.model`, Claude Opus 5.5; `ai.groq_model`), prices (`ai.prices`), prompt versions, masking of account numbers and e-mails, cost/time log in `model_calls`, SDK retries, daily spend cap, server-side refusal fallback. Off unless `AI_PROVIDER=anthropic` ✅ |
+| 3.2 | Extract by reference: the model answers with word and line IDs only; code resolves them to labels, so it never types a value ✅ |
+| 3.3 | New-layout investigator (find text, list lines, try a draft and see the checks, submit; 12-call limit) → candidate profile, then the document is read with it. The crop tool waits for page images (Phase 4) ✅ |
+| 3.4 | Candidate profiles; new/candidate profile caps values at Needs a look ✅ |
+| 3.5 | Learning lifecycle: trusted after 3 approved documents by 2 different people since it became a candidate; corrections demote a trusted profile and retire a candidate; thresholds in `settings` ✅ |
+| 3.6 | Replay on every past approved document before trust; any difference keeps it a candidate ✅ |
+| 3.7 | Aliases (every saved layout's labels; follow the layout's state; pre-fill the map on a new layout and hint the investigator) and corrected examples (kept from every correction with their page region; trusted when someone else approves). Examples are shown to model reading in Phase 4 ✅ |
+| 3.8 | Learning page: every layout, where it came from, documents, approvals, corrections, why it is in its state, AI spend, switch off/on, replay ✅ |
 
 ## Phase 4 — Scans and photos ⬜
 
