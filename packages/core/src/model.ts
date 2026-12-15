@@ -79,6 +79,8 @@ export interface Line {
   text: string;
 }
 
+const words = (text: string) => text.split(/\s+/).filter(Boolean);
+
 /** Turn every page into lines of tokens: PDF lines with their words, sheet rows with their cells. */
 export function linesOf(model: DocumentModel): Line[] {
   const out: Line[] = [];
@@ -98,12 +100,14 @@ export function linesOf(model: DocumentModel): Line[] {
     // Cells (sheets, Word tables) grouped by row; lone lines (Word paragraphs) as single tokens.
     const rows = new Map<number, Token[]>();
     for (const e of page.elements) {
+      // A cell or paragraph holding several words gives one token per word, all grounded to the
+      // element, so labels, "to" between two dates and values inside it are found as on a PDF.
       if (e.kind === "cell" && e.row != null) {
         const list = rows.get(e.row) ?? [];
-        list.push({ id: e.id, text: e.text, col: e.col ?? undefined });
+        list.push(...words(e.text).map((text) => ({ id: e.id, text, col: e.col ?? undefined })));
         rows.set(e.row, list);
       } else if (e.kind === "line") {
-        out.push({ page: page.number, id: e.id, tokens: [{ id: e.id, text: e.text }], text: e.text });
+        out.push({ page: page.number, id: e.id, tokens: words(e.text).map((text) => ({ id: e.id, text })), text: e.text });
       }
     }
     for (const r of [...rows.keys()].sort((a, b) => a - b)) {

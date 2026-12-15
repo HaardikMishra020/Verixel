@@ -51,7 +51,7 @@ Goal: three banks' text PDFs and Excel files at 99% field accuracy; every inject
 | 1.4 | `defineDocumentType()` with Zod validation; `bank_statement` v1 definition | ✅ |
 | 1.5 | Check runner with the four outcomes; value statuses (Verified, Needs a look, Check failed, Cannot be checked) | ✅ |
 | 1.6 | Ledger checks: balance chain, opening + moves = closing, dates in order and inside period, no duplicate rows, exactly one of debit/credit | ✅ |
-| 1.7 | Parser service: document model for text PDFs (pdfplumber) and Excel (openpyxl/xlrd) with stable IDs for words, lines, cells | ✅ (PDF + xlsx; xls, docx, Sheets ⬜) |
+| 1.7 | Parser service: document model for text PDFs (pdfplumber) and Excel (openpyxl/xlrd) with stable IDs for words, lines, cells | ✅ PDF, xlsx, docx and Google Sheets shared by link (fetched as their .xlsx export; only `docs.google.com/spreadsheets` links, a private sheet is refused with what to do). The synthetic statement as Excel and as Word reads exactly as the PDF does (0 wrong values, same statuses; golden tests). xls is read by xlrd but untested: writing a test file needs `xlwt`, not installed. Private Sheets need Google credentials from the team |
 | 1.8 | Layout profile format (data): identify text, header field labels, column map, row rules (`profiles/*.json`) | ✅ |
 | 1.9 | Profile reader: join multi-line narrations, carry tables over page breaks, drop repeated headers and page totals; PDFs and sheets; separate, signed or typed amount columns | ✅ |
 | 1.10 | Fingerprinting and profile matching (trusted beats candidate) | ✅ |

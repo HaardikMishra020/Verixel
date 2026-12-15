@@ -1,0 +1,320 @@
+{
+ "kind": "docx",
+ "needs_password": false,
+ "notes": [],
+ "pages": [
+  {
+   "elements": [
+    {
+     "children": [],
+     "id": "d1-l001",
+     "kind": "line",
+     "source": "docx",
+     "text": "Synthetic Bank Ltd"
+    },
+    {
+     "children": [],
+     "id": "d1-l002",
+     "kind": "line",
+     "source": "docx",
+     "text": "Account No: 000012345678"
+    },
+    {
+     "children": [],
+     "id": "d1-l003",
+     "kind": "line",
+     "source": "docx",
+     "text": "IFSC: SYNB0001234"
+    },
+    {
+     "children": [],
+     "id": "d1-l004",
+     "kind": "line",
+     "source": "docx",
+     "text": "Statement Period: 01/04/2024 to 30/04/2024"
+    },
+    {
+     "children": [],
+     "id": "d1-l005",
+     "kind": "line",
+     "source": "docx",
+     "text": "Opening Balance: 10,000.00"
+    },
+    {
+     "children": [],
+     "id": "d1-l006",
+     "kind": "line",
+     "source": "docx",
+     "text": "Closing Balance: 53,739.97"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "d1-t1-r1-c1",
+     "kind": "cell",
+     "row": 1,
+     "source": "docx",
+     "text": "Date"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "d1-t1-r1-c2",
+     "kind": "cell",
+     "row": 1,
+     "source": "docx",
+     "text": "Narration"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "d1-t1-r1-c3",
+     "kind": "cell",
+     "row": 1,
+     "source": "docx",
+     "text": "Withdrawal"
+    },
+    {
+     "children": [],
+     "col": 4,
+     "id": "d1-t1-r1-c4",
+     "kind": "cell",
+     "row": 1,
+     "source": "docx",
+     "text": "Deposit"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "d1-t1-r1-c5",
+     "kind": "cell",
+     "row": 1,
+     "source": "docx",
+     "text": "Balance"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "d1-t1-r2-c1",
+     "kind": "cell",
+     "row": 2,
+     "source": "docx",
+     "text": "01/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "d1-t1-r2-c2",
+     "kind": "cell",
+     "row": 2,
+     "source": "docx",
+     "text": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY"
+    },
+    {
+     "children": [],
+     "col": 4,
+     "id": "d1-t1-r2-c4",
+     "kind": "cell",
+     "row": 2,
+     "source": "docx",
+     "text": "14,820.83"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "d1-t1-r2-c5",
+     "kind": "cell",
+     "row": 2,
+     "source": "docx",
+     "text": "24,820.83"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "d1-t1-r3-c1",
+     "kind": "cell",
+     "row": 3,
+     "source": "docx",
+     "text": "05/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "d1-t1-r3-c2",
+     "kind": "cell",
+     "row": 3,
+     "source": "docx",
+     "text": "POS 4123XXXXXXXX1234 FUEL STATION"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "d1-t1-r3-c3",
+     "kind": "cell",
+     "row": 3,
+     "source": "docx",
+     "text": "353.26"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "d1-t1-r3-c5",
+     "kind": "cell",
+     "row": 3,
+     "source": "docx",
+     "text": "24,467.57"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "d1-t1-r4-c1",
+     "kind": "cell",
+     "row": 4,
+     "source": "docx",
+     "text": "10/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "d1-t1-r4-c2",
+     "kind": "cell",
+     "row": 4,
+     "source": "docx",
+     "text": "ATM WDL MG ROAD"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "d1-t1-r4-c3",
+     "kind": "cell",
+     "row": 4,
+     "source": "docx",
+     "text": "3,387.13"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "d1-t1-r4-c5",
+     "kind": "cell",
+     "row": 4,
+     "source": "docx",
+     "text": "21,080.44"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "d1-t1-r5-c1",
+     "kind": "cell",
+     "row": 5,
+     "source": "docx",
+     "text": "15/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "d1-t1-r5-c2",
+     "kind": "cell",
+     "row": 5,
+     "source": "docx",
+     "text": "UPI/DR/412345678901/GROCER MART/YESB/grocer@okbank"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "d1-t1-r5-c3",
+     "kind": "cell",
+     "row": 5,
+     "source": "docx",
+     "text": "1,552.71"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "d1-t1-r5-c5",
+     "kind": "cell",
+     "row": 5,
+     "source": "docx",
+     "text": "19,527.73"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "d1-t1-r6-c1",
+     "kind": "cell",
+     "row": 6,
+     "source": "docx",
+     "text": "20/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "d1-t1-r6-c2",
+     "kind": "cell",
+     "row": 6,
+     "source": "docx",
+     "text": "IMPS/P2A/412398765432/RENT APRIL"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "d1-t1-r6-c3",
+     "kind": "cell",
+     "row": 6,
+     "source": "docx",
+     "text": "5,071.60"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "d1-t1-r6-c5",
+     "kind": "cell",
+     "row": 6,
+     "source": "docx",
+     "text": "14,456.13"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "d1-t1-r7-c1",
+     "kind": "cell",
+     "row": 7,
+     "source": "docx",
+     "text": "25/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "d1-t1-r7-c2",
+     "kind": "cell",
+     "row": 7,
+     "source": "docx",
+     "text": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY"
+    },
+    {
+     "children": [],
+     "col": 4,
+     "id": "d1-t1-r7-c4",
+     "kind": "cell",
+     "row": 7,
+     "source": "docx",
+     "text": "39,283.84"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "d1-t1-r7-c5",
+     "kind": "cell",
+     "row": 7,
+     "source": "docx",
+     "text": "53,739.97"
+    }
+   ],
+   "number": 1,
+   "page_type": "cover",
+   "page_type_reason": "a short page with no transaction rows",
+   "text_layer": "trusted",
+   "text_layer_notes": []
+  }
+ ],
+ "sha256": "f6787667e43d8ae984b649467719459b179e760847c11b8a9cb24b41185a92e8"
+}

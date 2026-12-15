@@ -26,6 +26,8 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .btn:disabled { opacity: .5; cursor: default; }
 .drop { display: block; cursor: pointer; border: 2px dashed var(--line); border-radius: 8px; padding: 2rem; text-align: center; background: var(--panel); }
 .drop.over { border-color: var(--accent); }
+.sheet-link { display: flex; gap: .5rem; margin: .6rem 0 0; }
+.sheet-link input { flex: 1; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; }
 table.list { width: 100%; border-collapse: collapse; margin-top: 1.5rem; background: var(--panel); }
 table.list th, table.list td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.list th { font-weight: 600; color: var(--muted); font-size: 12px; }

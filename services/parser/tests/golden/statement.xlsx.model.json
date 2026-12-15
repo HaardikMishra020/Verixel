@@ -1,0 +1,378 @@
+{
+ "kind": "xlsx",
+ "needs_password": false,
+ "notes": [],
+ "pages": [
+  {
+   "elements": [
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r1-c1",
+     "kind": "cell",
+     "row": 1,
+     "source": "sheet",
+     "text": "Synthetic Bank Ltd"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r2-c1",
+     "kind": "cell",
+     "row": 2,
+     "source": "sheet",
+     "text": "Account No"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r2-c2",
+     "kind": "cell",
+     "row": 2,
+     "source": "sheet",
+     "text": "000012345678"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r3-c1",
+     "kind": "cell",
+     "row": 3,
+     "source": "sheet",
+     "text": "IFSC"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r3-c2",
+     "kind": "cell",
+     "row": 3,
+     "source": "sheet",
+     "text": "SYNB0001234"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r4-c1",
+     "kind": "cell",
+     "row": 4,
+     "source": "sheet",
+     "text": "Statement Period"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r4-c2",
+     "kind": "cell",
+     "row": 4,
+     "source": "sheet",
+     "text": "01/04/2024 to 30/04/2024"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r5-c1",
+     "kind": "cell",
+     "row": 5,
+     "source": "sheet",
+     "text": "Opening Balance"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r5-c2",
+     "kind": "cell",
+     "row": 5,
+     "source": "sheet",
+     "text": "10,000.00"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r7-c1",
+     "kind": "cell",
+     "row": 7,
+     "source": "sheet",
+     "text": "Date"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r7-c2",
+     "kind": "cell",
+     "row": 7,
+     "source": "sheet",
+     "text": "Narration"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "s1-r7-c3",
+     "kind": "cell",
+     "row": 7,
+     "source": "sheet",
+     "text": "Withdrawal"
+    },
+    {
+     "children": [],
+     "col": 4,
+     "id": "s1-r7-c4",
+     "kind": "cell",
+     "row": 7,
+     "source": "sheet",
+     "text": "Deposit"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "s1-r7-c5",
+     "kind": "cell",
+     "row": 7,
+     "source": "sheet",
+     "text": "Balance"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r8-c1",
+     "kind": "cell",
+     "row": 8,
+     "source": "sheet",
+     "text": "01/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r8-c2",
+     "kind": "cell",
+     "row": 8,
+     "source": "sheet",
+     "text": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY"
+    },
+    {
+     "children": [],
+     "col": 4,
+     "id": "s1-r8-c4",
+     "kind": "cell",
+     "row": 8,
+     "source": "sheet",
+     "text": "14,820.83"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "s1-r8-c5",
+     "kind": "cell",
+     "row": 8,
+     "source": "sheet",
+     "text": "24,820.83"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r9-c1",
+     "kind": "cell",
+     "row": 9,
+     "source": "sheet",
+     "text": "05/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r9-c2",
+     "kind": "cell",
+     "row": 9,
+     "source": "sheet",
+     "text": "POS 4123XXXXXXXX1234 FUEL STATION"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "s1-r9-c3",
+     "kind": "cell",
+     "row": 9,
+     "source": "sheet",
+     "text": "353.26"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "s1-r9-c5",
+     "kind": "cell",
+     "row": 9,
+     "source": "sheet",
+     "text": "24,467.57"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r10-c1",
+     "kind": "cell",
+     "row": 10,
+     "source": "sheet",
+     "text": "10/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r10-c2",
+     "kind": "cell",
+     "row": 10,
+     "source": "sheet",
+     "text": "ATM WDL MG ROAD"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "s1-r10-c3",
+     "kind": "cell",
+     "row": 10,
+     "source": "sheet",
+     "text": "3,387.13"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "s1-r10-c5",
+     "kind": "cell",
+     "row": 10,
+     "source": "sheet",
+     "text": "21,080.44"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r11-c1",
+     "kind": "cell",
+     "row": 11,
+     "source": "sheet",
+     "text": "15/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r11-c2",
+     "kind": "cell",
+     "row": 11,
+     "source": "sheet",
+     "text": "UPI/DR/412345678901/GROCER MART/YESB/grocer@okbank"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "s1-r11-c3",
+     "kind": "cell",
+     "row": 11,
+     "source": "sheet",
+     "text": "1,552.71"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "s1-r11-c5",
+     "kind": "cell",
+     "row": 11,
+     "source": "sheet",
+     "text": "19,527.73"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r12-c1",
+     "kind": "cell",
+     "row": 12,
+     "source": "sheet",
+     "text": "20/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r12-c2",
+     "kind": "cell",
+     "row": 12,
+     "source": "sheet",
+     "text": "IMPS/P2A/412398765432/RENT APRIL"
+    },
+    {
+     "children": [],
+     "col": 3,
+     "id": "s1-r12-c3",
+     "kind": "cell",
+     "row": 12,
+     "source": "sheet",
+     "text": "5,071.60"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "s1-r12-c5",
+     "kind": "cell",
+     "row": 12,
+     "source": "sheet",
+     "text": "14,456.13"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r13-c1",
+     "kind": "cell",
+     "row": 13,
+     "source": "sheet",
+     "text": "25/04/2024"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r13-c2",
+     "kind": "cell",
+     "row": 13,
+     "source": "sheet",
+     "text": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY"
+    },
+    {
+     "children": [],
+     "col": 4,
+     "id": "s1-r13-c4",
+     "kind": "cell",
+     "row": 13,
+     "source": "sheet",
+     "text": "39,283.84"
+    },
+    {
+     "children": [],
+     "col": 5,
+     "id": "s1-r13-c5",
+     "kind": "cell",
+     "row": 13,
+     "source": "sheet",
+     "text": "53,739.97"
+    },
+    {
+     "children": [],
+     "col": 1,
+     "id": "s1-r15-c1",
+     "kind": "cell",
+     "row": 15,
+     "source": "sheet",
+     "text": "Closing Balance"
+    },
+    {
+     "children": [],
+     "col": 2,
+     "id": "s1-r15-c2",
+     "kind": "cell",
+     "row": 15,
+     "source": "sheet",
+     "text": "53,739.97"
+    }
+   ],
+   "name": "Statement",
+   "number": 1,
+   "page_type": "statement",
+   "page_type_reason": "6 lines with a date and an amount",
+   "text_layer": "trusted",
+   "text_layer_notes": []
+  }
+ ],
+ "sha256": "a3a7bd3a50532eef8829780e89d15090191673f7de7fe5f031fdf42011c01010"
+}

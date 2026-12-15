@@ -14,7 +14,7 @@ import { extractDocument, syntheticInvoiceProfile, syntheticProfile, toExtractio
 const parserGolden = join(import.meta.dirname, "../../../services/parser/tests/golden");
 
 describe("golden extraction", () => {
-  for (const name of ["statement", "invoice"]) {
+  for (const name of ["statement", "invoice", "statement.xlsx", "statement.docx"]) {
     it(`${name}: same values, statuses and check outcomes as saved`, async () => {
       const model = JSON.parse(readFileSync(join(parserGolden, `${name}.model.json`), "utf8")) as DocumentModel;
       const run = extractDocument(model, [syntheticProfile, syntheticInvoiceProfile], "any");

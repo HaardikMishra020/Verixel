@@ -141,7 +141,7 @@ function assign(line: Line, columns: ColumnPos[], def: DocumentTypeDefinition): 
 // ── Values ──────────────────────────────────────────────────────────────────
 
 function joined(tokens: Token[] | undefined) {
-  return { raw: (tokens ?? []).map((t) => t.text).join(" "), grounding: (tokens ?? []).map((t) => t.id) };
+  return { raw: (tokens ?? []).map((t) => t.text).join(" "), grounding: [...new Set((tokens ?? []).map((t) => t.id))] }; // a cell's words share its id
 }
 
 function typedValue(type: ValueType, tokens: Token[] | undefined, page: number, opts: { absolute?: boolean } = {}): ExtractedValue {
@@ -188,7 +188,7 @@ function readHeaderField(
 
   if (type === "string" || type === "text") {
     // Sheets: the next cell. PDFs: words up to the first wide gap.
-    if (tokens[0]!.col !== undefined) tokens = [tokens[0]!];
+    if (tokens[0]!.col !== undefined) tokens = tokens.filter((t) => t.col === tokens[0]!.col);
     else {
       const run = [tokens[0]!];
       for (const t of tokens.slice(1)) {

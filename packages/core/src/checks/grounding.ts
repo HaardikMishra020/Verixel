@@ -6,6 +6,8 @@ import type { CheckFn, CheckResult } from "./types.js";
 
 /** Spacing and digit grouping are the only differences allowed between a value and its page text. */
 const norm = (s: string) => s.replace(/[\s,]/g, "").toLowerCase();
+/** Words kept apart, for finding a value inside a cell or paragraph. */
+const words = (s: string) => ` ${s.replace(/,/g, "").toLowerCase().split(/\s+/).filter(Boolean).join(" ")} `;
 
 function refType(ref: string, def: DocumentTypeDefinition): ValueType | null {
   const [kind, a, b] = ref.split(":");
@@ -31,11 +33,17 @@ export function groundingCheck(model: DocumentModel): CheckFn {
           message: "points at elements that are not on the page" });
         continue;
       }
-      const pageText = els.map((e) => e!.el.text).join(" ");
+      let pageText = els.map((e) => e!.el.text).join(" ");
       if (v.raw !== undefined && norm(v.raw) !== norm(pageText)) {
-        results.push({ checkId: id, outcome: "failed", covers: [ref], proves: false,
-          message: `page reads "${pageText}", value says "${v.raw}"` });
-        continue;
+        // A cell or Word paragraph can hold the label and the value, or two values ("01/04/2024 to
+        // 30/04/2024"): there the value must be a run of whole words inside it.
+        const whole = els.every((e) => e!.el.kind !== "word") && words(pageText).includes(words(v.raw));
+        if (!whole) {
+          results.push({ checkId: id, outcome: "failed", covers: [ref], proves: false,
+            message: `page reads "${pageText}", value says "${v.raw}"` });
+          continue;
+        }
+        pageText = v.raw;
       }
       const type = refType(ref, def);
       if (type && v.value !== null && v.value !== undefined) {

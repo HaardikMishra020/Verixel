@@ -19,11 +19,13 @@ export default function DocumentsPage() {
   const [signedOut, setSignedOut] = useState(false);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
+  const [sheetUrl, setSheetUrl] = useState("");
 
   const load = useCallback(async () => {
     try {
       setDocs(await api<DocRow[]>("/documents"));
-      setError(null);
+      // Clear only this function's own message: an upload's error must stay until the next upload.
+      setError((e) => (e?.startsWith("Could not reach the API") ? null : e));
     } catch (e) {
       if (e instanceof AuthError) setSignedOut(true);
       else setError(`Could not reach the API: ${(e as Error).message}`);
@@ -41,12 +43,26 @@ export default function DocumentsPage() {
   async function upload(list: FileList | null) {
     if (!list?.length) return;
     setBusy(true);
+    setError(null);
     for (const f of Array.from(list)) {
       const body = new FormData();
       body.append("file", f);
       try { await api("/files", { method: "POST", body }); }
       catch (e) { setError(`${f.name}: ${(e as Error).message}`); }
     }
+    setBusy(false);
+    load();
+  }
+
+  async function importSheet(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sheetUrl.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/files/google-sheet", { method: "POST", body: JSON.stringify({ url: sheetUrl.trim() }), headers: { "content-type": "application/json" } });
+      setSheetUrl("");
+    } catch (err) { setError(`Google Sheet: ${(err as Error).message}`); }
     setBusy(false);
     load();
   }
@@ -65,6 +81,11 @@ export default function DocumentsPage() {
         {busy ? "Uploading…" : "Drop a statement here, or click to choose (PDF, Excel, Word)"}
         <input type="file" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls,.docx" onChange={(e) => upload(e.target.files)} />
       </label>
+      <form className="sheet-link" onSubmit={importSheet}>
+        <input type="url" placeholder="or paste a Google Sheets link (shared as &quot;anyone with the link can view&quot;)"
+               value={sheetUrl} onChange={(e) => setSheetUrl(e.target.value)} aria-label="Google Sheets link" />
+        <button type="submit" disabled={busy || !sheetUrl.trim()}>Add sheet</button>
+      </form>
       {error && <p className="error">{error}</p>}
       <table className="list">
         <thead><tr><th>File</th><th>State</th><th>Values</th><th>Layout</th><th>Uploaded</th></tr></thead>

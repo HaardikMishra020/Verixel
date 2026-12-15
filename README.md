@@ -58,6 +58,9 @@ investigator propose layouts and the interpreter turn a reviewer's words into a 
   (`vllm serve <model> --enable-auto-tool-choice --tool-call-parser <parser>`). Set `OWN_MODEL_URL`
   to its base URL up to `/v1` (and `OWN_MODEL_KEY` if it wants one). Model: the `ai.own_model` setting.
 
+Upload PDFs, photos, Excel (.xlsx, .xls) and Word files, or paste the link of a Google Sheet shared as
+"anyone with the link can view" (it is fetched as .xlsx; private sheets would need Google credentials).
+
 Photos and scanned PDFs go through the quality gate (resolution, blur, contrast, skew, cut-off
 edges): a poor page is declined with what is wrong. Pages that pass are read by RapidOCR, a free OCR
 engine that runs on the CPU inside the parser (its models come with `pip install`; set `OCR_ENGINE=off`
