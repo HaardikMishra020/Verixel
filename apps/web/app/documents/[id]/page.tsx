@@ -16,7 +16,7 @@ interface Value {
 interface View {
   document: {
     id: string; status: string; original_name: string; kind: string; profile: string | null; profile_state: string | null;
-    decline_reason: string | null; notes: string[]; summary: Record<Status, number> | null;
+    decline_reason: string | null; notes: string[]; summary: Record<Status, number> | null; purged_at?: string | null;
   };
   definition: { name: string; fields: string[]; columns: string[]; types?: Record<string, string> };
   pages: { number: number; width: number | null; height: number | null }[];
@@ -180,7 +180,10 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
       {busy && <div className="notice">Reading the document again…</div>}
 
       <div className="panes">
-        {d.kind === "pdf" || d.kind === "image"
+        {d.purged_at
+          ? <div className="pane notice">The original was deleted on {String(d.purged_at).slice(0, 10)} under the upload
+              retention setting. Its values and review history are kept, and it can still be exported.</div>
+          : d.kind === "pdf" || d.kind === "image"
           ? <PdfPane url={`/api/documents/${id}/file`} image={d.kind === "image"} pages={view.pages} boxes={boxes} selected={selected}
                      onSelect={(r) => { setSelected(r); setEditing(false); }}
                      words={mapping ? words ?? [] : undefined} pickedWords={new Set(picked.map((w) => w.id))} onPickWord={togglePick} />

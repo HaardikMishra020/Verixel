@@ -33,7 +33,8 @@ export class FilesService {
     if (!kind) return { error: "unsupported file type" as const };
     const sha256 = createHash("sha256").update(buf).digest("hex");
     const [earlier] = await this.db.query<{ id: string; storage_key: string }>(
-      "select id, storage_key from files where sha256 = $1 and duplicate_of is null order by created_at limit 1", [sha256]);
+      `select id, storage_key from files where sha256 = $1 and purged_at is null
+       order by (duplicate_of is null) desc, created_at limit 1`, [sha256]);
     const storageKey = earlier?.storage_key ?? `originals/${sha256.slice(0, 2)}/${sha256}`;
     if (!earlier) await this.storage.put(storageKey, buf, mimeType);
     const [row] = await this.db.query<FileRow>(

@@ -1,0 +1,221 @@
+{
+ "profile": "synthetic-traders-invoice-v1",
+ "documentType": "gst_invoice",
+ "summary": {
+  "verified": 17,
+  "needs_look": 0,
+  "check_failed": 0,
+  "cannot_check": 19
+ },
+ "fields": {
+  "invoice_number": {
+   "value": "ST/24-25/0103",
+   "status": "cannot_check"
+  },
+  "invoice_date": {
+   "value": "2024-05-10",
+   "status": "cannot_check"
+  },
+  "seller_name": {
+   "value": "Synthetic Traders Pvt Ltd",
+   "status": "cannot_check"
+  },
+  "seller_gstin": {
+   "value": "27DLBPQ9899M1ZU",
+   "status": "verified"
+  },
+  "buyer_name": {
+   "value": "Acme Builders LLP",
+   "status": "cannot_check"
+  },
+  "buyer_gstin": {
+   "value": "29RBKPY8382X1ZA",
+   "status": "verified"
+  },
+  "place_of_supply": {
+   "value": "Karnataka",
+   "status": "cannot_check"
+  },
+  "taxable_value": {
+   "value": 8875008,
+   "status": "verified"
+  },
+  "cgst": {
+   "value": null,
+   "status": "cannot_check"
+  },
+  "sgst": {
+   "value": null,
+   "status": "cannot_check"
+  },
+  "igst": {
+   "value": 1597501,
+   "status": "verified"
+  },
+  "total": {
+   "value": 10472509,
+   "status": "verified"
+  }
+ },
+ "rows": [
+  {
+   "line_no": {
+    "value": 1,
+    "status": "cannot_check"
+   },
+   "description": {
+    "value": "Modular switch 6 A",
+    "status": "cannot_check"
+   },
+   "hsn": {
+    "value": "8536",
+    "status": "cannot_check"
+   },
+   "quantity": {
+    "value": 8,
+    "status": "verified"
+   },
+   "rate": {
+    "value": 108369,
+    "status": "verified"
+   },
+   "amount": {
+    "value": 866952,
+    "status": "verified"
+   }
+  },
+  {
+   "line_no": {
+    "value": 2,
+    "status": "cannot_check"
+   },
+   "description": {
+    "value": "Distribution board 8 way",
+    "status": "cannot_check"
+   },
+   "hsn": {
+    "value": "8537",
+    "status": "cannot_check"
+   },
+   "quantity": {
+    "value": 36,
+    "status": "verified"
+   },
+   "rate": {
+    "value": 171586,
+    "status": "verified"
+   },
+   "amount": {
+    "value": 6177096,
+    "status": "verified"
+   }
+  },
+  {
+   "line_no": {
+    "value": 3,
+    "status": "cannot_check"
+   },
+   "description": {
+    "value": "Annual maintenance service for electrical fittings",
+    "status": "cannot_check"
+   },
+   "hsn": {
+    "value": "9987",
+    "status": "cannot_check"
+   },
+   "quantity": {
+    "value": 5,
+    "status": "verified"
+   },
+   "rate": {
+    "value": 213948,
+    "status": "verified"
+   },
+   "amount": {
+    "value": 1069740,
+    "status": "verified"
+   }
+  },
+  {
+   "line_no": {
+    "value": 4,
+    "status": "cannot_check"
+   },
+   "description": {
+    "value": "Steel brackets, galvanised, 40 mm",
+    "status": "cannot_check"
+   },
+   "hsn": {
+    "value": "7326",
+    "status": "cannot_check"
+   },
+   "quantity": {
+    "value": 15,
+    "status": "verified"
+   },
+   "rate": {
+    "value": 50748,
+    "status": "verified"
+   },
+   "amount": {
+    "value": 761220,
+    "status": "verified"
+   }
+  }
+ ],
+ "checks": [
+  "fields.checksums passed",
+  "fields.checksums passed",
+  "fields.formats passed",
+  "fields.formats passed",
+  "fields.required passed",
+  "fields.required passed",
+  "fields.required passed",
+  "fields.required passed",
+  "fields.required passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "rule:item amounts add up to the taxable value passed",
+  "rule:quantity times rate is the amount passed row 0",
+  "rule:quantity times rate is the amount passed row 1",
+  "rule:quantity times rate is the amount passed row 2",
+  "rule:quantity times rate is the amount passed row 3",
+  "rule:taxable value plus taxes is the total passed"
+ ],
+ "notes": [
+  "header field cgst: label not found",
+  "header field sgst: label not found"
+ ]
+}

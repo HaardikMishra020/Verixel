@@ -4,6 +4,7 @@ import { pool } from "./db.js";
 import { STEPS } from "./pipeline.js";
 import { processDocument, type ProcessJob } from "./process.js";
 import { syncDefinitionsAndProfiles } from "./sync.js";
+import { scheduleRetention } from "./retention.js";
 
 export const QUEUE = "pipeline";
 const connection = { url: process.env.REDIS_URL ?? "redis://localhost:6379" };
@@ -36,7 +37,8 @@ worker.on("error", (err) => {
 worker.on("completed", (job) => console.log(`document ${job.data.documentId} processed`));
 worker.on("failed", (job, err) => console.error(maskForLog(`document ${job?.data.documentId} failed: ${err.message}`)));
 console.log(`Verixel worker on queue "${QUEUE}" · pipeline: ${STEPS.join(" → ")}`);
+const retention = scheduleRetention();
 
-const shutdown = async () => { await worker.close(); await pool.end(); process.exit(0); };
+const shutdown = async () => { clearInterval(retention); await worker.close(); await pool.end(); process.exit(0); };
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);

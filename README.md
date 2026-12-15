@@ -91,3 +91,13 @@ pnpm compare default ocr             # two runs side by side: silent errors firs
 pnpm smoke                           # end to end: API + worker + parser + Postgres/Redis/S3
 cd services/parser && .venv/Scripts/pytest -q
 ```
+
+Golden tests compare the parser's document model of two sample files and core's extraction from it
+with saved output. After a deliberate change, rewrite them:
+`GOLDEN_UPDATE=1 pytest tests/test_golden.py` in `services/parser`, then
+`pnpm --filter @verixel/core exec vitest run test/golden.test.ts -u`.
+
+## Preview server
+
+`deploy/README.md`: one Linux server, Docker Compose behind Caddy, deployed by CI on every push to
+`main` with rollback on a failed health check, nightly backups and a restore check.

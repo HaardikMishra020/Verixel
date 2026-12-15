@@ -101,7 +101,9 @@ export class LearningService {
     if (!row) throw new NotFoundException("no such profile");
     const profile = { ...layoutProfileSchema.parse(row.profile), state: row.state };
     const docs = await this.db.query<{ id: string }>(
-      "select id from documents where matched_profile_id = $1 and status = 'approved' and audit_of is null order by created_at", [id]);
+      `select d.id from documents d join files f on f.id = d.file_id
+       where d.matched_profile_id = $1 and d.status = 'approved' and d.audit_of is null and f.purged_at is null
+       order by d.created_at`, [id]); // a deleted original has no page text to read again
     const differences: { document: string; value_ref: string; approved: unknown; read: unknown }[] = [];
     // Rules in force are part of how the layout reads: approved values may rest on them.
     const rules = await this.rules.activeRules();

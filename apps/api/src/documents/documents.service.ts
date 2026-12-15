@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
+import { ConflictException, GoneException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import {
   allRefs, correctedValue, definitionOf, DEFAULT_CHECK_SETTINGS, documentFromStored, loadOtherStatements, getValue,
@@ -14,6 +14,7 @@ export const defOf = (doc: { document_type?: string | null }) => definitionOf(do
 
 export interface DocRow {
   id: string;
+  purged_at: string | null;
   document_type: string | null;
   status: string;
   file_id: string;
@@ -45,7 +46,7 @@ export class DocumentsService {
   async loadDoc(id: string, client?: PoolClient): Promise<DocRow> {
     const run = client ? client.query.bind(client) : this.db.pool.query.bind(this.db.pool);
     const { rows: [doc] } = await run(
-      `select d.*, f.original_name, f.kind, f.sha256, f.storage_key, f.mime_type,
+      `select d.*, f.original_name, f.kind, f.sha256, f.storage_key, f.mime_type, f.purged_at,
               p.profile->>'id' as profile, p.state as profile_state, t.name as document_type
        from documents d join files f on f.id = d.file_id left join layout_profiles p on p.id = d.matched_profile_id
        left join document_types t on t.id = d.document_type_id
@@ -137,14 +138,13 @@ export class DocumentsService {
 
   async file(id: string) {
     const doc = await this.loadDoc(id);
-    const def = defOf(doc);
+    if (doc.purged_at) throw new GoneException(`the original was deleted on ${new Date(doc.purged_at).toISOString().slice(0, 10)} under the upload retention setting; its values are kept`);
     return { bytes: await this.storage.get(doc.storage_key), name: doc.original_name, mime: doc.mime_type ?? "application/octet-stream" };
   }
 
   /** The page words, for sheets (no page image) and for drawing on the page. */
   async elements(id: string, page: number) {
     const doc = await this.loadDoc(id);
-    const def = defOf(doc);
     return this.db.query(
       `select e.id, e.kind, e.text, e.x0, e.y0, e.x1, e.y1, e.row_index as row, e.col_index as col
        from elements e join pages p on p.id = e.page_id

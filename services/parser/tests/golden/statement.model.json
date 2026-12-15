@@ -1,0 +1,1135 @@
+{
+ "kind": "pdf",
+ "needs_password": false,
+ "notes": [],
+ "pages": [
+  {
+   "elements": [
+    {
+     "children": [],
+     "id": "p1-w0001",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Synthetic",
+     "x0": 40.0,
+     "x1": 89.5,
+     "y0": 39.942,
+     "y1": 49.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0002",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Bank",
+     "x0": 95.0,
+     "x1": 117.0,
+     "y0": 39.942,
+     "y1": 49.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0003",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Ltd",
+     "x0": 122.5,
+     "x1": 139.0,
+     "y0": 39.942,
+     "y1": 49.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0004",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Statement",
+     "x0": 420.0,
+     "x1": 469.5,
+     "y0": 39.942,
+     "y1": 49.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0005",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "of",
+     "x0": 475.0,
+     "x1": 486.0,
+     "y0": 39.942,
+     "y1": 49.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0006",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Account",
+     "x0": 491.5,
+     "x1": 530.0,
+     "y0": 39.942,
+     "y1": 49.108
+    },
+    {
+     "children": [
+      "p1-w0001",
+      "p1-w0002",
+      "p1-w0003",
+      "p1-w0004",
+      "p1-w0005",
+      "p1-w0006"
+     ],
+     "id": "p1-l001",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "Synthetic Bank Ltd Statement of Account",
+     "x0": 40.0,
+     "x1": 530.0,
+     "y0": 39.942,
+     "y1": 49.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0007",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Account",
+     "x0": 40.0,
+     "x1": 78.5,
+     "y0": 69.942,
+     "y1": 79.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0008",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "No:",
+     "x0": 84.0,
+     "x1": 100.5,
+     "y0": 69.942,
+     "y1": 79.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0009",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "000012345678",
+     "x0": 106.0,
+     "x1": 172.0,
+     "y0": 69.942,
+     "y1": 79.108
+    },
+    {
+     "children": [
+      "p1-w0007",
+      "p1-w0008",
+      "p1-w0009"
+     ],
+     "id": "p1-l002",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "Account No: 000012345678",
+     "x0": 40.0,
+     "x1": 172.0,
+     "y0": 69.942,
+     "y1": 79.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0010",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "IFSC:",
+     "x0": 40.0,
+     "x1": 67.5,
+     "y0": 84.942,
+     "y1": 94.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0011",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "SYNB0001234",
+     "x0": 73.0,
+     "x1": 133.5,
+     "y0": 84.942,
+     "y1": 94.108
+    },
+    {
+     "children": [
+      "p1-w0010",
+      "p1-w0011"
+     ],
+     "id": "p1-l003",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "IFSC: SYNB0001234",
+     "x0": 40.0,
+     "x1": 133.5,
+     "y0": 84.942,
+     "y1": 94.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0012",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Statement",
+     "x0": 40.0,
+     "x1": 89.5,
+     "y0": 99.942,
+     "y1": 109.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0013",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Period:",
+     "x0": 95.0,
+     "x1": 133.5,
+     "y0": 99.942,
+     "y1": 109.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0014",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "01/04/2024",
+     "x0": 139.0,
+     "x1": 194.0,
+     "y0": 99.942,
+     "y1": 109.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0015",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "to",
+     "x0": 199.5,
+     "x1": 210.5,
+     "y0": 99.942,
+     "y1": 109.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0016",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "30/04/2024",
+     "x0": 216.0,
+     "x1": 271.0,
+     "y0": 99.942,
+     "y1": 109.108
+    },
+    {
+     "children": [
+      "p1-w0012",
+      "p1-w0013",
+      "p1-w0014",
+      "p1-w0015",
+      "p1-w0016"
+     ],
+     "id": "p1-l004",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "Statement Period: 01/04/2024 to 30/04/2024",
+     "x0": 40.0,
+     "x1": 271.0,
+     "y0": 99.942,
+     "y1": 109.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0017",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Opening",
+     "x0": 40.0,
+     "x1": 78.5,
+     "y0": 114.942,
+     "y1": 124.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0018",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Balance:",
+     "x0": 84.0,
+     "x1": 128.0,
+     "y0": 114.942,
+     "y1": 124.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0019",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "10,000.00",
+     "x0": 133.5,
+     "x1": 183.0,
+     "y0": 114.942,
+     "y1": 124.108
+    },
+    {
+     "children": [
+      "p1-w0017",
+      "p1-w0018",
+      "p1-w0019"
+     ],
+     "id": "p1-l005",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "Opening Balance: 10,000.00",
+     "x0": 40.0,
+     "x1": 183.0,
+     "y0": 114.942,
+     "y1": 124.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0020",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Date",
+     "x0": 40.0,
+     "x1": 62.0,
+     "y0": 149.942,
+     "y1": 159.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0021",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Narration",
+     "x0": 110.0,
+     "x1": 159.5,
+     "y0": 149.942,
+     "y1": 159.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0022",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Withdrawal",
+     "x0": 330.0,
+     "x1": 385.0,
+     "y0": 149.942,
+     "y1": 159.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0023",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Deposit",
+     "x0": 410.0,
+     "x1": 448.5,
+     "y0": 149.942,
+     "y1": 159.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0024",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Balance",
+     "x0": 490.0,
+     "x1": 528.5,
+     "y0": 149.942,
+     "y1": 159.108
+    },
+    {
+     "children": [
+      "p1-w0020",
+      "p1-w0021",
+      "p1-w0022",
+      "p1-w0023",
+      "p1-w0024"
+     ],
+     "id": "p1-l006",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "Date Narration Withdrawal Deposit Balance",
+     "x0": 40.0,
+     "x1": 528.5,
+     "y0": 149.942,
+     "y1": 159.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0025",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "01/04/2024",
+     "x0": 40.0,
+     "x1": 95.0,
+     "y0": 169.942,
+     "y1": 179.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0026",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "NEFT",
+     "x0": 110.0,
+     "x1": 132.0,
+     "y0": 169.942,
+     "y1": 179.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0027",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "CR-ACME0000001-ACME",
+     "x0": 137.5,
+     "x1": 242.0,
+     "y0": 169.942,
+     "y1": 179.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0028",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "PAYROLL",
+     "x0": 247.5,
+     "x1": 286.0,
+     "y0": 169.942,
+     "y1": 179.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0029",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "14,820.83",
+     "x0": 399.0,
+     "x1": 448.5,
+     "y0": 169.942,
+     "y1": 179.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0030",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "24,820.83",
+     "x0": 479.0,
+     "x1": 528.5,
+     "y0": 169.942,
+     "y1": 179.108
+    },
+    {
+     "children": [
+      "p1-w0025",
+      "p1-w0026",
+      "p1-w0027",
+      "p1-w0028",
+      "p1-w0029",
+      "p1-w0030"
+     ],
+     "id": "p1-l007",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "01/04/2024 NEFT CR-ACME0000001-ACME PAYROLL 14,820.83 24,820.83",
+     "x0": 40.0,
+     "x1": 528.5,
+     "y0": 169.942,
+     "y1": 179.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0031",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "SERVICES-SALARY",
+     "x0": 110.0,
+     "x1": 192.5,
+     "y0": 180.942,
+     "y1": 190.108
+    },
+    {
+     "children": [
+      "p1-w0031"
+     ],
+     "id": "p1-l008",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "SERVICES-SALARY",
+     "x0": 110.0,
+     "x1": 192.5,
+     "y0": 180.942,
+     "y1": 190.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0032",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "05/04/2024",
+     "x0": 40.0,
+     "x1": 95.0,
+     "y0": 195.942,
+     "y1": 205.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0033",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "POS",
+     "x0": 110.0,
+     "x1": 126.5,
+     "y0": 195.942,
+     "y1": 205.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0034",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "4123XXXXXXXX1234",
+     "x0": 132.0,
+     "x1": 220.0,
+     "y0": 195.942,
+     "y1": 205.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0035",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "FUEL",
+     "x0": 225.5,
+     "x1": 247.5,
+     "y0": 195.942,
+     "y1": 205.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0036",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "STATION",
+     "x0": 253.0,
+     "x1": 291.5,
+     "y0": 195.942,
+     "y1": 205.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0037",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "353.26",
+     "x0": 352.0,
+     "x1": 385.0,
+     "y0": 195.942,
+     "y1": 205.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0038",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "24,467.57",
+     "x0": 479.0,
+     "x1": 528.5,
+     "y0": 195.942,
+     "y1": 205.108
+    },
+    {
+     "children": [
+      "p1-w0032",
+      "p1-w0033",
+      "p1-w0034",
+      "p1-w0035",
+      "p1-w0036",
+      "p1-w0037",
+      "p1-w0038"
+     ],
+     "id": "p1-l009",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "05/04/2024 POS 4123XXXXXXXX1234 FUEL STATION 353.26 24,467.57",
+     "x0": 40.0,
+     "x1": 528.5,
+     "y0": 195.942,
+     "y1": 205.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0039",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "10/04/2024",
+     "x0": 40.0,
+     "x1": 95.0,
+     "y0": 210.942,
+     "y1": 220.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0040",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "ATM",
+     "x0": 110.0,
+     "x1": 126.5,
+     "y0": 210.942,
+     "y1": 220.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0041",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "WDL",
+     "x0": 132.0,
+     "x1": 148.5,
+     "y0": 210.942,
+     "y1": 220.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0042",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "MG",
+     "x0": 154.0,
+     "x1": 165.0,
+     "y0": 210.942,
+     "y1": 220.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0043",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "ROAD",
+     "x0": 170.5,
+     "x1": 192.5,
+     "y0": 210.942,
+     "y1": 220.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0044",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "3,387.13",
+     "x0": 341.0,
+     "x1": 385.0,
+     "y0": 210.942,
+     "y1": 220.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0045",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "21,080.44",
+     "x0": 479.0,
+     "x1": 528.5,
+     "y0": 210.942,
+     "y1": 220.108
+    },
+    {
+     "children": [
+      "p1-w0039",
+      "p1-w0040",
+      "p1-w0041",
+      "p1-w0042",
+      "p1-w0043",
+      "p1-w0044",
+      "p1-w0045"
+     ],
+     "id": "p1-l010",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "10/04/2024 ATM WDL MG ROAD 3,387.13 21,080.44",
+     "x0": 40.0,
+     "x1": 528.5,
+     "y0": 210.942,
+     "y1": 220.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0046",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "15/04/2024",
+     "x0": 40.0,
+     "x1": 95.0,
+     "y0": 225.942,
+     "y1": 235.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0047",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "UPI/DR/412345678901/GROCER",
+     "x0": 110.0,
+     "x1": 253.001,
+     "y0": 225.942,
+     "y1": 235.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0048",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "1,552.71",
+     "x0": 341.0,
+     "x1": 385.0,
+     "y0": 225.942,
+     "y1": 235.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0049",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "19,527.73",
+     "x0": 479.0,
+     "x1": 528.5,
+     "y0": 225.942,
+     "y1": 235.108
+    },
+    {
+     "children": [
+      "p1-w0046",
+      "p1-w0047",
+      "p1-w0048",
+      "p1-w0049"
+     ],
+     "id": "p1-l011",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "15/04/2024 UPI/DR/412345678901/GROCER 1,552.71 19,527.73",
+     "x0": 40.0,
+     "x1": 528.5,
+     "y0": 225.942,
+     "y1": 235.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0050",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "MART/YESB/grocer@okbank",
+     "x0": 110.0,
+     "x1": 236.5,
+     "y0": 236.942,
+     "y1": 246.108
+    },
+    {
+     "children": [
+      "p1-w0050"
+     ],
+     "id": "p1-l012",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "MART/YESB/grocer@okbank",
+     "x0": 110.0,
+     "x1": 236.5,
+     "y0": 236.942,
+     "y1": 246.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0051",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "20/04/2024",
+     "x0": 40.0,
+     "x1": 95.0,
+     "y0": 251.942,
+     "y1": 261.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0052",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "IMPS/P2A/412398765432/RENT",
+     "x0": 110.0,
+     "x1": 253.001,
+     "y0": 251.942,
+     "y1": 261.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0053",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "APRIL",
+     "x0": 258.5,
+     "x1": 286.0,
+     "y0": 251.942,
+     "y1": 261.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0054",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "5,071.60",
+     "x0": 341.0,
+     "x1": 385.0,
+     "y0": 251.942,
+     "y1": 261.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0055",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "14,456.13",
+     "x0": 479.0,
+     "x1": 528.5,
+     "y0": 251.942,
+     "y1": 261.108
+    },
+    {
+     "children": [
+      "p1-w0051",
+      "p1-w0052",
+      "p1-w0053",
+      "p1-w0054",
+      "p1-w0055"
+     ],
+     "id": "p1-l013",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "20/04/2024 IMPS/P2A/412398765432/RENT APRIL 5,071.60 14,456.13",
+     "x0": 40.0,
+     "x1": 528.5,
+     "y0": 251.942,
+     "y1": 261.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0056",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "25/04/2024",
+     "x0": 40.0,
+     "x1": 95.0,
+     "y0": 266.942,
+     "y1": 276.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0057",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "NEFT",
+     "x0": 110.0,
+     "x1": 132.0,
+     "y0": 266.942,
+     "y1": 276.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0058",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "CR-ACME0000001-ACME",
+     "x0": 137.5,
+     "x1": 242.0,
+     "y0": 266.942,
+     "y1": 276.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0059",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "PAYROLL",
+     "x0": 247.5,
+     "x1": 286.0,
+     "y0": 266.942,
+     "y1": 276.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0060",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "39,283.84",
+     "x0": 399.0,
+     "x1": 448.5,
+     "y0": 266.942,
+     "y1": 276.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0061",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "53,739.97",
+     "x0": 479.0,
+     "x1": 528.5,
+     "y0": 266.942,
+     "y1": 276.108
+    },
+    {
+     "children": [
+      "p1-w0056",
+      "p1-w0057",
+      "p1-w0058",
+      "p1-w0059",
+      "p1-w0060",
+      "p1-w0061"
+     ],
+     "id": "p1-l014",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "25/04/2024 NEFT CR-ACME0000001-ACME PAYROLL 39,283.84 53,739.97",
+     "x0": 40.0,
+     "x1": 528.5,
+     "y0": 266.942,
+     "y1": 276.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0062",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "SERVICES-SALARY",
+     "x0": 110.0,
+     "x1": 192.5,
+     "y0": 277.942,
+     "y1": 287.108
+    },
+    {
+     "children": [
+      "p1-w0062"
+     ],
+     "id": "p1-l015",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "SERVICES-SALARY",
+     "x0": 110.0,
+     "x1": 192.5,
+     "y0": 277.942,
+     "y1": 287.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0063",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Page",
+     "x0": 40.0,
+     "x1": 62.0,
+     "y0": 298.942,
+     "y1": 308.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0064",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Total",
+     "x0": 67.5,
+     "x1": 95.0,
+     "y0": 298.942,
+     "y1": 308.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0065",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "10,364.70",
+     "x0": 335.5,
+     "x1": 385.0,
+     "y0": 298.942,
+     "y1": 308.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0066",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "54,104.67",
+     "x0": 399.0,
+     "x1": 448.5,
+     "y0": 298.942,
+     "y1": 308.108
+    },
+    {
+     "children": [
+      "p1-w0063",
+      "p1-w0064",
+      "p1-w0065",
+      "p1-w0066"
+     ],
+     "id": "p1-l016",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "Page Total 10,364.70 54,104.67",
+     "x0": 40.0,
+     "x1": 448.5,
+     "y0": 298.942,
+     "y1": 308.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0067",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Closing",
+     "x0": 40.0,
+     "x1": 78.5,
+     "y0": 317.942,
+     "y1": 327.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0068",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "Balance:",
+     "x0": 84.0,
+     "x1": 128.0,
+     "y0": 317.942,
+     "y1": 327.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0069",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "53,739.97",
+     "x0": 133.5,
+     "x1": 183.0,
+     "y0": 317.942,
+     "y1": 327.108
+    },
+    {
+     "children": [
+      "p1-w0067",
+      "p1-w0068",
+      "p1-w0069"
+     ],
+     "id": "p1-l017",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "Closing Balance: 53,739.97",
+     "x0": 40.0,
+     "x1": 183.0,
+     "y0": 317.942,
+     "y1": 327.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0070",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "This",
+     "x0": 40.0,
+     "x1": 62.0,
+     "y0": 337.942,
+     "y1": 347.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0071",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "is",
+     "x0": 67.5,
+     "x1": 78.5,
+     "y0": 337.942,
+     "y1": 347.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0072",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "a",
+     "x0": 84.0,
+     "x1": 89.5,
+     "y0": 337.942,
+     "y1": 347.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0073",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "computer",
+     "x0": 95.0,
+     "x1": 139.0,
+     "y0": 337.942,
+     "y1": 347.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0074",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "generated",
+     "x0": 144.5,
+     "x1": 194.0,
+     "y0": 337.942,
+     "y1": 347.108
+    },
+    {
+     "children": [],
+     "id": "p1-w0075",
+     "kind": "word",
+     "source": "text_layer",
+     "text": "statement.",
+     "x0": 199.5,
+     "x1": 254.5,
+     "y0": 337.942,
+     "y1": 347.108
+    },
+    {
+     "children": [
+      "p1-w0070",
+      "p1-w0071",
+      "p1-w0072",
+      "p1-w0073",
+      "p1-w0074",
+      "p1-w0075"
+     ],
+     "id": "p1-l018",
+     "kind": "line",
+     "source": "text_layer",
+     "text": "This is a computer generated statement.",
+     "x0": 40.0,
+     "x1": 254.5,
+     "y0": 337.942,
+     "y1": 347.108
+    }
+   ],
+   "height": 842.0,
+   "number": 1,
+   "page_type": "statement",
+   "page_type_reason": "7 lines with a date and an amount",
+   "text_layer": "trusted",
+   "text_layer_notes": [],
+   "width": 595.0
+  }
+ ],
+ "sha256": "3cb14c9188f21bd9bed5926a4d4a21365d788f387cf4aefedc67089d14349ee9"
+}

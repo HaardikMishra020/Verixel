@@ -111,7 +111,7 @@ export class RulesService {
     const docs = await this.db.query<{ id: string; profile: unknown; pstate: LayoutProfile["state"]; name: string }>(
       `select d.id, p.profile, p.state as pstate, f.original_name as name
        from documents d join layout_profiles p on p.id = d.matched_profile_id join files f on f.id = d.file_id
-       where d.status = 'approved' and d.audit_of is null and p.document_type = $1 and p.profile->>'issuer' = $2
+       where d.status = 'approved' and d.audit_of is null and f.purged_at is null and p.document_type = $1 and p.profile->>'issuer' = $2
          and ($3::int is null or (p.profile->>'layoutVersion')::int = $3)
        order by d.created_at`, [rule.documentType, rule.scope.issuer, rule.scope.layoutVersion]);
     const others = (await this.activeRules()).filter((r) => r.id !== rule.id);

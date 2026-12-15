@@ -53,9 +53,10 @@ export class AuditService {
   }
 
   async create(sourceId: string, user: User) {
-    const [src] = await this.db.query<{ file_id: string; status: string; audit_of: string | null }>(
-      "select file_id, status, audit_of from documents where id = $1", [sourceId]);
+    const [src] = await this.db.query<{ file_id: string; status: string; audit_of: string | null; purged_at: string | null }>(
+      "select d.file_id, d.status, d.audit_of, f.purged_at from documents d join files f on f.id = d.file_id where d.id = $1", [sourceId]);
     if (!src) throw new NotFoundException("document not found");
+    if (src.purged_at) throw new BadRequestException("its original was deleted under the upload retention setting, so it cannot be read again");
     if (src.status !== "approved") throw new BadRequestException("only an approved document has known answers");
     if (src.audit_of) throw new BadRequestException("this is already an audit copy");
     const answers = Object.fromEntries(await this.latestValues(sourceId));

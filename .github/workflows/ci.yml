@@ -27,5 +27,38 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
 
-  # Preview deploy (milestone 0.8): build images, push, ssh to the preview server,
-  # `docker compose --profile preview up -d`, keep the old version if /health fails.
+  # Preview deploy (milestone 0.8): on a push to main once both test jobs pass, build the four app
+  # images, push them to GitHub's registry tagged with the commit, and run deploy/deploy.sh on the
+  # preview server over SSH. deploy.sh keeps the previous version if the health checks fail.
+  # Skipped until the repository variable PREVIEW_HOST is set (see deploy/README.md).
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PREVIEW_HOST != ''
+    needs: [typescript, parser]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    concurrency: { group: preview-deploy, cancel-in-progress: false }
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/verixel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Build and push images
+        run: |
+          IMAGE="${IMAGE,,}"   # registry paths are lower case
+          build() { docker buildx build --push -t "$IMAGE-$1:${{ github.sha }}" -f "$2" "$3" "${@:4}"; }
+          build parser services/parser/Dockerfile services/parser
+          build api apps/api/Dockerfile .
+          build worker apps/worker/Dockerfile .
+          build web apps/web/Dockerfile . --build-arg API_URL=http://api:4000
+      - name: Deploy to preview
+        env:
+          SSH_KEY: ${{ secrets.PREVIEW_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PREVIEW_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh "${{ vars.PREVIEW_USER || 'deploy' }}@${{ vars.PREVIEW_HOST }}" \
+            "cd ${{ vars.PREVIEW_DIR || '/opt/verixel' }} && git fetch -q origin main && git checkout -q ${{ github.sha }} && deploy/deploy.sh ${{ github.sha }}"

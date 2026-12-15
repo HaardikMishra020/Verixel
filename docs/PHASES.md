@@ -33,7 +33,7 @@ Goal: a file uploaded on preview is stored and listed; the scorer runs on the te
 | 0.5 | Web upload and file list page | ✅ (basic) |
 | 0.6 | Known-answer format and the scorer (field accuracy, row recall, silent error rate, caught error share) | ✅ |
 | 0.7 | Sign-in for invited testers: one-time invite links (`pnpm --filter @verixel/api invite`), httpOnly sessions, every API route guarded | ✅ |
-| 0.8 | Preview server: Linux host, HTTPS via Caddy, push-to-main deploy with health check rollback, nightly backup | ⬜ needs server |
+| 0.8 | Preview server: Linux host, HTTPS via Caddy, push-to-main deploy with health check rollback, nightly backup | 🟡 built, needs server: CI builds and pushes the images and runs `deploy/deploy.sh` over SSH, which starts the previous images again if the health checks fail; only Caddy is reachable (`deploy/compose.preview.yml`); `deploy/backup.sh` (database dump and bucket copy, 14 days) and `deploy/restore.sh --check` tried on the local stack (50 documents, 12,121 values restored). Setup in `deploy/README.md`; the deploy job is skipped until `PREVIEW_HOST` is set |
 | 0.9 | First 30 known-answer statements, each checked by a second person | ⬜ needs team |
 
 **Exit test:** upload on preview → file appears in the list with its hash; `pnpm score` runs over
@@ -148,6 +148,14 @@ measured against hosted.
 | 6.5 | Test set grown to 300 statements ⬜ (needs real statements from the team) |
 
 ---
+
+## Running the service (not a phase of its own)
+
+| Item | Status |
+| --- | --- |
+| Upload retention: files older than `retention.upload_days` (30; 0 keeps everything) lose their original and page text, checked every six hours by the worker; values, review history and test-set files are kept, and so is any file with a document not yet finished. A stored original shared by duplicate uploads goes only when no live upload needs it. The review screen says when an original was deleted; replays and audits skip such documents | ✅ |
+| Golden tests on every push: the parser's document model of two fixed sample files (`services/parser/tests/golden`) and core's extraction from those models (values, statuses, every check outcome) are compared with saved output | ✅ |
+| Compose fixes found while writing the deploy: the worker container had no bucket settings (it could not have read an original), and the web image sent `/api` to itself instead of the API | ✅ |
 
 ## Needed from the team (blocks milestones marked "needs …")
 

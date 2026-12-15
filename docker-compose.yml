@@ -1,6 +1,6 @@
 # The whole stack: same containers on a laptop, preview and later production.
 # Laptop: docker compose up --build   →  web http://localhost:3000, api http://localhost:4000
-# Preview: set PREVIEW_DOMAIN in .env and add --profile preview (Caddy on 80/443).
+# Preview: deploy/deploy.sh on the server (pulls the images CI built; see deploy/README.md).
 
 services:
   postgres:
@@ -28,11 +28,14 @@ services:
     volumes: [s3data:/data]
     ports: ["8333:8333"]
 
+  # The app images are built here on a laptop and pulled on preview (VERIXEL_IMAGE, VERIXEL_TAG).
   parser:
+    image: ${VERIXEL_IMAGE:-verixel}-parser:${VERIXEL_TAG:-local}
     build: ./services/parser
     ports: ["8000:8000"]
 
   api:
+    image: ${VERIXEL_IMAGE:-verixel}-api:${VERIXEL_TAG:-local}
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-verixel}:${POSTGRES_PASSWORD:-verixel}@postgres:5432/${POSTGRES_DB:-verixel}
@@ -55,22 +58,33 @@ services:
       retries: 6
 
   worker:
+    image: ${VERIXEL_IMAGE:-verixel}-worker:${VERIXEL_TAG:-local}
     build: { context: ., dockerfile: apps/worker/Dockerfile }
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-verixel}:${POSTGRES_PASSWORD:-verixel}@postgres:5432/${POSTGRES_DB:-verixel}
       REDIS_URL: redis://redis:6379
+      # The worker reads originals from the bucket (and deletes them under retention).
+      S3_ENDPOINT: http://s3:8333
+      S3_BUCKET: ${S3_BUCKET:-verixel}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-verixel}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-verixel}
       PARSER_URL: http://parser:8000
       AI_PROVIDER: ${AI_PROVIDER:-off}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-    depends_on: [redis, postgres, parser]
+      OWN_MODEL_URL: ${OWN_MODEL_URL:-}
+      OWN_MODEL_KEY: ${OWN_MODEL_KEY:-}
+    depends_on: [redis, postgres, parser, s3]
 
   web:
+    image: ${VERIXEL_IMAGE:-verixel}-web:${VERIXEL_TAG:-local}
     build:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        # Where the web server sends /api/*: fixed when the image is built (Next.js rewrites).
+        API_URL: http://api:4000
     depends_on: [api]
     ports: ["3000:3000"]
 

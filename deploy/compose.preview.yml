@@ -1,0 +1,11 @@
+# Preview server overrides: docker compose -f docker-compose.yml -f deploy/compose.preview.yml --profile preview
+# Only Caddy (80/443) is reachable from outside; everything else talks on the compose network.
+services:
+  postgres: { ports: !reset [], restart: unless-stopped }
+  redis: { ports: !reset [], restart: unless-stopped }
+  s3: { ports: !reset [], restart: unless-stopped }
+  parser: { ports: !reset [], restart: unless-stopped }
+  api: { ports: !reset [], restart: unless-stopped }
+  web: { ports: !reset [], restart: unless-stopped }
+  worker: { restart: unless-stopped }
+  caddy: { restart: unless-stopped }
