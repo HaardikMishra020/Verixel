@@ -6,6 +6,7 @@ import type { ExtractedDocument, ExtractedValue } from "./document.js";
 import type { DocumentModel, Element } from "./model.js";
 import { matchProfile } from "./profile/match.js";
 import { readWithProfile } from "./profile/reader.js";
+import { applyRules, ruleInScope, type Rule, type RuleChange } from "./rules.js";
 import type { LayoutProfile } from "./profile/schema.js";
 
 /**
@@ -26,6 +27,8 @@ export type ExtractionRun =
       statuses: Map<string, StatusVerdict>;
       summary: Record<ValueStatus, number>;
       notes: string[];
+      /** What rules changed on this document (empty when none applied). */
+      ruleChanges: RuleChange[];
     };
 
 export function extractDocument(
@@ -35,6 +38,8 @@ export function extractDocument(
   settings: CheckSettings = DEFAULT_CHECK_SETTINGS,
   /** Read with this profile instead of matching one (a reviewer mapped the layout by hand). */
   forceProfile?: LayoutProfile,
+  /** Rules; those in scope for the matched profile are applied to its rows. */
+  rules: Rule[] = [],
 ): ExtractionRun {
   const notes: string[] = [];
   // Quality gate (step 3): picture pages cannot be read until OCR is set up; a poor one needs a better copy.
@@ -76,6 +81,11 @@ export function extractDocument(
   }
 
   const read = readWithProfile(readable, match.profile, def);
+  // Rules (5.1): structured changes to how rows are taken, in scope for this issuer and layout.
+  const inScope = rules.filter((r) => ruleInScope(r, match.profile.issuer, match.profile.layoutVersion, def.name));
+  const ruled = applyRules(read.doc, inScope, readable);
+  read.doc = ruled.doc;
+  if (ruled.changes.length) notes.push(`rules changed ${ruled.changes.length} thing(s): ${ruled.changes.slice(0, 3).map((c) => c.description).join("; ")}${ruled.changes.length > 3 ? "; …" : ""}`);
   // A page whose text layer is distrusted cannot verify anything read from it.
   const distrusted = new Set(model.pages.filter((p) => p.text_layer === "distrusted").map((p) => p.number));
   if (distrusted.size) {
@@ -107,7 +117,7 @@ export function extractDocument(
   const statuses = computeStatuses(read.doc, results);
   return {
     outcome: "read", profile: match.profile, fingerprint: read.fingerprint ?? match.fingerprint,
-    doc: read.doc, results, statuses, summary: summarise(statuses), notes: [...notes, ...read.notes],
+    doc: read.doc, results, statuses, summary: summarise(statuses), notes: [...notes, ...read.notes], ruleChanges: ruled.changes,
   };
 }
 

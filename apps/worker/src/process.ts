@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  allRefs, bankStatement, extractDocument, getValue, layoutProfileSchema, type DocumentModel, type LayoutProfile,
+  allRefs, bankStatement, extractDocument, getValue, layoutProfileSchema, ruleSchema, type DocumentModel, type LayoutProfile,
+  type Rule,
 } from "@verixel/core";
 import { pool, q } from "./db.js";
 import { aiEnabled, investigate, saveCandidate } from "./ai.js";
@@ -53,10 +54,11 @@ export async function processDocument(job: ProcessJob) {
   await timed("store_pages", () => storePages(doc.file_id, job.documentId, model));
 
   const profiles = await loadProfiles();
+  const rules = await loadRules();
   const forced = job.profileId ? profiles.find((p) => p.id === job.profileId) : undefined;
   if (job.profileId && !forced) return finish("failed", { reason: "the chosen layout profile is retired or missing" });
   let run = await timed("read_and_check", async () =>
-    extractDocument(model, profiles.map((p) => p.profile), bankStatement, undefined, forced?.profile));
+    extractDocument(model, profiles.map((p) => p.profile), bankStatement, undefined, forced?.profile, rules));
   if (run.outcome === "declined") return finish("declined", { reason: run.reason, notes: run.notes });
   const matchedId = run.outcome === "read" ? run.profile.id : null;
   let profileId = forced?.id ?? profiles.find((p) => p.profile.id === matchedId)?.id;
@@ -76,12 +78,22 @@ export async function processDocument(job: ProcessJob) {
     const saved = await saveCandidate(inv.profile, job.documentId, inv.notes);
     profileId = saved.id;
     notes.push(`layout proposed by the investigator as candidate ${saved.profile.id}`, ...inv.notes.map((n) => `investigator: ${n}`));
-    run = await timed("read_and_check", async () => extractDocument(model, [], bankStatement, undefined, saved.profile));
+    run = await timed("read_and_check", async () => extractDocument(model, [], bankStatement, undefined, saved.profile, rules));
     if (run.outcome !== "read") return finish("in_review", { reason: `new layout: ${run.reason}`, notes: [...notes, ...run.notes] });
   }
 
   await timed("store_values", () => storeValues(job.documentId, run as Extract<typeof run, { outcome: "read" }>));
   return finish("in_review", { notes: [...notes, ...run.notes], summary: run.summary, profileId, fingerprint: run.fingerprint });
+}
+
+/** Rules that are not retired; extraction applies the ones in scope for the matched layout. */
+async function loadRules(): Promise<Rule[]> {
+  const rows = await q<{ id: string; document_type: string; condition: unknown; action: unknown; scope: unknown; state: Rule["state"]; source_instruction: string | null }>(
+    "select id, document_type, condition, action, scope, state, source_instruction from rules where state <> 'retired' order by created_at");
+  return rows.map((r) => ruleSchema.parse({
+    id: r.id, documentType: r.document_type, condition: r.condition, action: r.action, scope: r.scope,
+    state: r.state, sourceInstruction: r.source_instruction,
+  }));
 }
 
 async function loadProfiles(): Promise<{ id: string; profile: LayoutProfile }[]> {
@@ -154,6 +166,17 @@ async function storeValues(documentId: string, run: Extract<ReturnType<typeof ex
        from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[]) as t(check_id, outcome, covers, loc, message)`,
       [documentId, runId, rs.map((r) => r.checkId), rs.map((r) => r.outcome), rs.map((r) => r.covers.join(" ") || null),
        rs.map((r) => (r.location ? JSON.stringify(r.location) : null)), rs.map((r) => r.message ?? null)]);
+    // What each rule changed on this read: corrections to these values count against the rule.
+    const byRule = new Map<string, typeof run.ruleChanges>();
+    for (const c of run.ruleChanges) byRule.set(c.ruleId, [...(byRule.get(c.ruleId) ?? []), c]);
+    for (const [ruleId, cs] of byRule) {
+      await client.query(
+        `insert into rule_applications (rule_id, document_id, read_no, changes, touched) values ($1,$2,$3,$4,$5)
+         on conflict do nothing`,
+        [ruleId, documentId, readNo, JSON.stringify(cs.map(({ row, action, description }) => ({ row, action, description }))),
+         [...new Set(cs.flatMap((c) => c.refs))]]);
+      await client.query("update rules set uses = uses + 1 where id = $1", [ruleId]);
+    }
     await client.query("commit");
   } catch (e) {
     await client.query("rollback");

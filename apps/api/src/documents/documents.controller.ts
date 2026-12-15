@@ -7,15 +7,32 @@ import { DocumentsService } from "./documents.service";
 import { toCsv, toXlsx } from "./export";
 import { LayoutService } from "./layout.service";
 import { LearningService } from "../learning/learning.service";
-import type { LayoutMapping } from "@verixel/core";
+import { RulesService } from "../learning/rules.service";
+import type { LayoutMapping, RuleProposal } from "@verixel/core";
 
 @Controller("documents")
 export class DocumentsController {
   constructor(
     private readonly db: Db, private readonly queue: PipelineQueue,
     private readonly docs: DocumentsService, private readonly layout: LayoutService,
-    private readonly learning: LearningService,
+    private readonly learning: LearningService, private readonly rules: RulesService,
   ) {}
+
+  /** Say it in words, structured: what a proposed rule would change here and on approved documents. */
+  @Post(":id/rules/preview")
+  previewRule(@Param("id", ParseUUIDPipe) id: string, @Body() body: RuleProposal) { return this.rules.preview(id, body); }
+
+  /** Words → a draft rule by the instruction interpreter (AI, when it is on). Returns the draft; saves nothing. */
+  @Post(":id/rules/interpret")
+  interpretRule(@Param("id", ParseUUIDPipe) id: string, @Body() body: { instruction?: string }) {
+    return this.rules.interpret(id, body?.instruction ?? "");
+  }
+
+  /** Save a proposed rule as a candidate (only after a clean preview), and read the document again with it. */
+  @Post(":id/rules")
+  createRule(@Param("id", ParseUUIDPipe) id: string, @Body() body: RuleProposal, @Req() req: AuthedRequest) {
+    return this.rules.create(id, body, req.user);
+  }
 
   @Get()
   list() {

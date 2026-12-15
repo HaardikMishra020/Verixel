@@ -119,20 +119,20 @@ Goal: scanned statements at 95% field accuracy, with 99% of wrong values caught.
 | 4.5 | Text against picture: up to 80 numbers per text-layer page are compared with OCR of the same place on the rendered page; a confident mismatch replaces the page's text with OCR of the picture and says why ("text says 7,735.42, page shows 1,735.42"). No false alarms on 3,912 numbers from honest PDFs ✅ |
 | 4.6 | Repair suggestions: missed row, swapped debit/credit, misread digit (8/3, 1/7, 0/8, 5/6, 6/8), only when one explanation fixes a failed check and breaks nothing; before/after with one-click accept or dismiss ✅ |
 
-## Phase 5 — Words and safety ⬜
+## Phase 5 — Words and safety 🟡 (rules, interpreter and second person built; 5.3, 5.5–5.7 to do)
 
 Goal: 10 typical instructions become correct rules; a planted bad correction is stopped before it is
 trusted.
 
 | # | Milestone |
 | --- | --- |
-| 5.1 | Rule format: fixed list of conditions and actions, as data |
-| 5.2 | Instruction interpreter agent (6-step limit): preview, list past documents, replay |
+| 5.1 | Rule format: fixed list of conditions (equals, contains, starts/ends with, empty, not empty; all/any/not; the field "line" is the printed line) and actions (drop the row, move, swap or clear a value, join a narration line to the row above), as data. No action types a value. Rules apply after the layout reads the rows, in scope (bank, layout version or every layout). In review: "Add a rule" builds one, previews what it changes here and the checks before and after, and replays it over approved documents. It is refused if it changes nothing, makes this document's checks worse or changes an approved value that was right. A saved rule is a candidate; values it touches stay Needs a look ✅ |
+| 5.2 | Instruction interpreter agent (6-call limit, `agents.interpreter_step_limit`): shows rows, previews a draft on this document with replay, proposes. Code checks the draft (fixed list, known columns, every matched text is on the page, nothing harmed). The draft fills the form; a person previews and saves it. Only when AI is on ✅ (scripted-model tests; first real-model run pending) |
 | 5.3 | Known-answer documents mixed into the review queue; reviewer hold-back |
-| 5.4 | Second person required to widen scope or trust a single reviewer's rule |
-| 5.5 | Profile health and automatic demotion on drift |
+| 5.4 | Rule lifecycle: trusted after `learning.rule_trusted_after_approved_docs` (3) approved documents it changed since it became a candidate, no correction against it, a clean replay and a second person (approver ≠ author). Widening to every layout needs a second person and a clean replay, and makes it a candidate again. Corrections on values it touched retire a candidate or demote a trusted rule. Rules on the Learning page: state and why, scope, author, approvals, documents, corrections, approve, widen, switch off/on ✅ |
+| 5.5 | Profile health and automatic demotion on drift (demotion on corrections exists since 3.5) |
 | 5.6 | Cross-statement checks: closing N = opening N+1, gaps/overlaps, duplicates |
-| 5.7 | Sensitive-field masking in logs and before hosted calls |
+| 5.7 | Sensitive-field masking in logs and before hosted calls (the AI agents mask digit runs and emails already) |
 
 ## Phase 6 — Second type and own servers ⬜
 

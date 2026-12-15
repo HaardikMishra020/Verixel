@@ -122,3 +122,9 @@ td.region { max-width: 22rem; font-family: ui-monospace, monospace; font-size: .
 .repair:first-of-type { border-top: 0; }
 .repair table td { padding: .1rem .4rem .1rem 0; }
 .repair .row { display: flex; gap: .4rem; margin-top: .3rem; }
+
+/* Rules */
+.rules .cond { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-bottom: .35rem; }
+.rules select, .rules .cond input { padding: .2rem .35rem; font: inherit; border: 1px solid var(--line); border-radius: 4px; }
+.rules .cond input { flex: 1; min-width: 8rem; }
+.rules tr.harm td { color: #a1260d; }

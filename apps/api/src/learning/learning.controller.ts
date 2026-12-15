@@ -1,11 +1,12 @@
 import { Controller, Get, Param, ParseUUIDPipe, Post, Req } from "@nestjs/common";
 import { AdminOnly, type AuthedRequest } from "../auth/auth.guard";
 import { LearningService } from "./learning.service";
+import { RulesService } from "./rules.service";
 
 /** The Learning page: every learned layout, where it came from, how it is doing, and a switch. */
 @Controller("learning")
 export class LearningController {
-  constructor(private readonly learning: LearningService) {}
+  constructor(private readonly learning: LearningService, private readonly rules: RulesService) {}
 
   @Get("profiles")
   list() { return this.learning.list(); }
@@ -45,4 +46,28 @@ export class LearningController {
 
   @Get("profiles/:id/replay")
   replay(@Param("id", ParseUUIDPipe) id: string) { return this.learning.replay(id); }
+
+  // ── Rules ───────────────────────────────────────────────────────────────
+
+  @Get("rules")
+  listRules() { return this.rules.list(); }
+
+  @Get("rules/:id/replay")
+  replayRule(@Param("id", ParseUUIDPipe) id: string) { return this.rules.replayById(id); }
+
+  /** A second person agrees with a rule (its author cannot). */
+  @Post("rules/:id/approve")
+  approveRule(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest) { return this.rules.approve(id, req.user); }
+
+  /** Every layout of the bank: a second person and a clean replay on the wider scope. */
+  @Post("rules/:id/widen")
+  widenRule(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest) { return this.rules.widen(id, req.user); }
+
+  @AdminOnly()
+  @Post("rules/:id/retire")
+  retireRule(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest) { return this.rules.retire(id, req.user); }
+
+  @AdminOnly()
+  @Post("rules/:id/restore")
+  restoreRule(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest) { return this.rules.restore(id, req.user); }
 }

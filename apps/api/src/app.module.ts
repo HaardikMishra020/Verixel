@@ -13,6 +13,7 @@ import { LayoutService } from "./documents/layout.service";
 import { ProblemsController } from "./documents/problems.controller";
 import { LearningController } from "./learning/learning.controller";
 import { LearningService } from "./learning/learning.service";
+import { RulesService } from "./learning/rules.service";
 import { PipelineQueue } from "./queue/pipeline-queue";
 
 @Controller()
@@ -29,6 +30,6 @@ class HealthController {
 
 @Module({
   controllers: [HealthController, AuthController, FilesController, DocumentsController, ProblemsController, LearningController],
-  providers: [Db, Storage, PipelineQueue, FilesService, DocumentsService, LayoutService, LearningService, AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [Db, Storage, PipelineQueue, FilesService, DocumentsService, LayoutService, LearningService, RulesService, AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

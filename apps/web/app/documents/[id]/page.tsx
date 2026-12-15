@@ -4,6 +4,7 @@ import { api, AuthError, postJson } from "../../lib/api";
 import { display, label, MONEY, STATUS, type Status } from "../../lib/format";
 import { SignInNotice } from "../../session";
 import { MapPanel } from "./MapPanel";
+import { RulePanel } from "./RulePanel";
 import { PdfPane, type PageBox, type Word } from "./PdfPane";
 import { SheetPane } from "./SheetPane";
 
@@ -49,6 +50,7 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
   const [reporting, setReporting] = useState(false);
   /** Map mode: the page's words become clickable; picked words build a label. */
   const [mapping, setMapping] = useState(false);
+  const [ruling, setRuling] = useState(false);
   const [words, setWords] = useState<Word[] | null>(null);
   const [picked, setPicked] = useState<Word[]>([]);
 
@@ -154,8 +156,12 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
         <span className="muted small kbd-hint" title="j / n: next to look at · k / p: previous · e: edit · Esc: close">j k e</span>
         <button className="btn" onClick={() => setReporting(true)} title="tell us what went wrong here">Report a problem</button>
         {!locked && !mapping && (
-          <button className="btn" onClick={() => { setMapping(true); setSelected(null); }}
+          <button className="btn" onClick={() => { setMapping(true); setRuling(false); setSelected(null); }}
                   title="the columns or fields were read wrongly: name them on the page">Map layout</button>
+        )}
+        {!locked && !mapping && !ruling && d.profile && (
+          <button className="btn" onClick={() => setRuling(true)}
+                  title="rows of this layout are taken wrongly: say what to change, as a rule">Add a rule</button>
         )}
         {locked ? (
           <>
@@ -187,6 +193,11 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
           <MapPanel docId={id} picked={pickedText} onClearPicked={() => setPicked([])}
                     onClose={() => { setMapping(false); setPicked([]); }}
                     onSaved={() => { setMapping(false); setPicked([]); setToast("Layout saved; reading the document again"); setTimeout(() => setToast(null), 4000); load(); }} />
+        ) : ruling ? (
+          <RulePanel docId={id} columns={view.definition.columns}
+                     suggestion={sel?.value_ref.startsWith("row:") ? view.rows[Number(sel.value_ref.split(":")[1])]?.narration?.raw_text ?? undefined : undefined}
+                     onClose={() => setRuling(false)}
+                     onSaved={(msg) => { setRuling(false); setToast(msg); setTimeout(() => setToast(null), 4000); load(); }} />
         ) : (
         <div className="data">
           {!locked && view.repairs.length > 0 && (

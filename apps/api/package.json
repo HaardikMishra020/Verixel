@@ -17,6 +17,7 @@
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
+    "@verixel/ai": "workspace:*",
     "@verixel/core": "workspace:*",
     "bullmq": "^6.7.14",
     "exceljs": "^4.4.0",

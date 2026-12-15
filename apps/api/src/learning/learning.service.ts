@@ -5,6 +5,7 @@ import {
 import { Db } from "../db/db";
 import type { User } from "../auth/auth.service";
 import { DocumentsService } from "../documents/documents.service";
+import { RulesService } from "./rules.service";
 
 const def = bankStatement;
 /** The provider the worker uses (the same environment variable), or null when AI is off. */
@@ -36,7 +37,7 @@ interface ProfileRow {
 @Injectable()
 export class LearningService {
   private readonly log = new Logger("learning");
-  constructor(private readonly db: Db, private readonly docs: DocumentsService) {}
+  constructor(private readonly db: Db, private readonly docs: DocumentsService, private readonly rules: RulesService) {}
 
   private async setting(key: string, fallback: number) {
     const [r] = await this.db.query<{ value: unknown }>("select value from settings where key = $1 order by version desc limit 1", [key]);
@@ -60,6 +61,7 @@ export class LearningService {
   /** After an approval: count it, then see whether the profile has earned trust. */
   async onApproved(documentId: string, approver: string) {
     await this.confirmExamples(documentId, approver);
+    await this.rules.onApproved(documentId, approver);
     const p = await this.profileOf(documentId);
     if (!p) return;
     await this.db.query("update layout_profiles set approved_docs = approved_docs + 1, uses = uses + 1 where id = $1", [p.id]);
@@ -68,7 +70,10 @@ export class LearningService {
 
   /** After a reviewer corrected a value on a document read with a profile. */
   async onCorrected(documentId: string, valueRef?: string) {
+    // Saving the value it already had confirms the reading: nothing to learn, nothing against anyone.
+    if (valueRef && !(await this.changed(documentId, valueRef))) return;
     if (valueRef) await this.recordExample(documentId, valueRef);
+    await this.rules.onCorrected(documentId, valueRef);
     const p = await this.profileOf(documentId);
     if (!p || p.state === "retired") return;
     const limit = await this.setting("learning.retire_after_corrections", 3);
@@ -77,6 +82,15 @@ export class LearningService {
     if (corrections < limit) return;
     if (p.state === "trusted") await this.setState(p.id, "candidate", `demoted: ${corrections} corrections since it was trusted; the layout may have changed`, "system");
     else await this.setState(p.id, "retired", `retired: ${corrections} corrections while it was a candidate`, "system");
+  }
+
+  /** Whether the latest version of a value differs from the one before it. */
+  private async changed(documentId: string, valueRef: string) {
+    const v = await this.db.query<{ value: unknown; raw_text: string | null }>(
+      `select value, raw_text from extracted_values
+       where document_id = $1 and value_ref = $2 and read_no = (select read_no from documents where id = $1)
+       order by value_version desc limit 2`, [documentId, valueRef]);
+    return v.length < 2 || JSON.stringify(v[0]!.value) !== JSON.stringify(v[1]!.value);
   }
 
   /**
@@ -90,10 +104,12 @@ export class LearningService {
     const docs = await this.db.query<{ id: string }>(
       "select id from documents where matched_profile_id = $1 and status = 'approved' order by created_at", [id]);
     const differences: { document: string; value_ref: string; approved: unknown; read: unknown }[] = [];
+    // Rules in force are part of how the layout reads: approved values may rest on them.
+    const rules = await this.rules.activeRules();
     for (const { id: docId } of docs) {
       const doc = await this.docs.loadDoc(docId);
       const model = await this.docs.loadModel(doc);
-      const run = extractDocument(model, [], def, undefined, profile);
+      const run = extractDocument(model, [], def, undefined, profile, rules);
       const approved = new Map((await this.docs.loadValues(docId)).map((v) => [v.value_ref, v.value]));
       if (run.outcome !== "read") {
         differences.push({ document: docId, value_ref: "*", approved: "approved values", read: run.reason });

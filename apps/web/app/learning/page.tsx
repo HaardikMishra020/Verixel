@@ -23,6 +23,33 @@ interface Example {
   region: { page: number; lines: string[] } | null;
   reading: { wrong: Reading; right: Reading; reason: string | null; not_on_page: boolean };
 }
+type Cond = { field: string; op: string; value?: string } | { all: Cond[] } | { any: Cond[] } | { not: Cond };
+interface RuleItem {
+  id: string; state: Profile["state"]; condition: Cond; action: { kind: string; from?: string; to?: string; a?: string; b?: string; field?: string };
+  scope: { issuer: string; layoutVersion: number | null }; instruction: string | null; created_by: string; approved_by: string[];
+  origin: { document: string; name: string | null } | null; documents: number; approved_docs: number; corrections: number;
+  state_reason: string | null; created_at: string;
+}
+
+const OP_WORDS: Record<string, string> = { contains: "contains", starts_with: "starts with", ends_with: "ends with", equals: "is", is_empty: "is empty", not_empty: "is not empty" };
+const field = (f: string) => (f === "line" ? "the line" : label(f).toLowerCase());
+function condText(c: Cond): string {
+  if ("all" in c) return c.all.map(condText).join(" and ");
+  if ("any" in c) return c.any.map(condText).join(" or ");
+  if ("not" in c) return `not (${condText(c.not)})`;
+  return `${field(c.field)} ${OP_WORDS[c.op] ?? c.op}${c.value !== undefined ? ` “${c.value}”` : ""}`;
+}
+function actionText(a: RuleItem["action"]): string {
+  switch (a.kind) {
+    case "skip_row": return "drop the row";
+    case "move_value": return `move ${field(a.from!)} to ${field(a.to!)}`;
+    case "swap_values": return `swap ${field(a.a!)} and ${field(a.b!)}`;
+    case "clear_value": return `clear ${field(a.field!)}`;
+    case "merge_into_previous": return "join its narration to the row above";
+    default: return a.kind;
+  }
+}
+
 interface Replay { documents: number; differences: { document: string; value_ref: string; approved: unknown; read: unknown }[] }
 
 /** One row per label and field, listing every layout that prints it. */
@@ -52,6 +79,8 @@ export default function Learning() {
   const [ai, setAi] = useState<Ai | null>(null);
   const [aliases, setAliases] = useState<Alias[]>([]);
   const [examples, setExamples] = useState<Example[]>([]);
+  const [rules, setRules] = useState<RuleItem[]>([]);
+  const [me2, setMe2] = useState<{ email?: string } | null>(null);
   const [me, setMe] = useState<{ role: string } | null>(null);
   const [signedOut, setSignedOut] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -59,11 +88,11 @@ export default function Learning() {
 
   const load = useCallback(async () => {
     try {
-      const [p, a, m, al, ex] = await Promise.all([
-        api<Profile[]>("/learning/profiles"), api<Ai>("/learning/ai"), api<{ role: string }>("/auth/me"),
-        api<Alias[]>("/learning/aliases"), api<Example[]>("/learning/examples"),
+      const [p, a, m, al, ex, ru] = await Promise.all([
+        api<Profile[]>("/learning/profiles"), api<Ai>("/learning/ai"), api<{ role: string; email?: string }>("/auth/me"),
+        api<Alias[]>("/learning/aliases"), api<Example[]>("/learning/examples"), api<RuleItem[]>("/learning/rules"),
       ]);
-      setProfiles(p); setAi(a); setMe(m); setAliases(al); setExamples(ex);
+      setProfiles(p); setAi(a); setMe(m); setMe2(m); setAliases(al); setExamples(ex); setRules(ru);
     } catch (e) { if (e instanceof AuthError) setSignedOut(true); else setMsg((e as Error).message); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -84,6 +113,15 @@ export default function Learning() {
       await load();
     } catch (e) { setMsg((e as Error).message); }
   }
+  async function ruleAct(r: RuleItem, action: "approve" | "widen" | "retire" | "restore") {
+    setMsg(null);
+    try {
+      const res = await postJson<{ promoted?: boolean; widened?: boolean; reason?: string | null }>(`/learning/rules/${r.id}/${action}`, {});
+      setMsg(res.reason ? `Rule: ${res.reason}` : action === "approve" ? (res.promoted ? "Rule approved and now trusted" : "Rule approved") : action === "widen" ? "Rule widened to every layout; a candidate again" : `Rule ${action === "retire" ? "switched off" : "switched back on"}`);
+      await load();
+    } catch (e) { setMsg((e as Error).message); }
+  }
+
   async function showReplay(p: Profile) {
     setReplay({ id: p.id, r: await api<Replay>(`/learning/profiles/${p.id}/replay`) });
   }
@@ -141,6 +179,42 @@ export default function Learning() {
               )}
             </tr>
           ))}
+        </tbody>
+      </table>
+
+      <h3 className="section">Rules <span className="muted small">a condition and an action, for one bank&apos;s layout</span></h3>
+      <p className="muted small">
+        Made in review from what a reviewer said. A rule only moves or removes values read from the page. It is trusted after it
+        changed enough approved documents with no correction against it, a clean replay, and a second person besides its author.
+        Widening it to every layout of a bank also needs a second person.
+      </p>
+      <table className="list">
+        <thead><tr><th>State</th><th>Rule</th><th>Scope</th><th>From</th><th className="num">Docs</th><th className="num">Corrections</th><th /></tr></thead>
+        <tbody>
+          {rules.map((r) => (
+            <tr key={r.id}>
+              <td><span className={`lstate ls-${r.state}`}>{label(r.state)}</span>
+                {r.state_reason && <div className="muted small">{r.state_reason}</div>}</td>
+              <td>When {condText(r.condition)}: {actionText(r.action)}
+                {r.instruction && <div className="muted small">“{r.instruction}”</div>}</td>
+              <td className="small">{r.scope.issuer}<div className="muted">{r.scope.layoutVersion === null ? "every layout" : `layout ${r.scope.layoutVersion}`}</div></td>
+              <td className="small">{r.created_by}
+                {r.origin && <div><a href={`/documents/${r.origin.document}`}>{r.origin.name ?? "document"}</a></div>}
+                {r.approved_by.length > 0 && <div className="muted">approved by {r.approved_by.join(", ")}</div>}</td>
+              <td className="num">{r.documents}<div className="muted small">{r.approved_docs} approved</div></td>
+              <td className="num">{r.corrections}</td>
+              <td className="small">
+                {r.state !== "retired" && me2?.email !== r.created_by && !r.approved_by.includes(me2?.email ?? "") &&
+                  <button className="link" onClick={() => ruleAct(r, "approve")}>approve</button>}
+                {r.state !== "retired" && r.scope.layoutVersion !== null && me2?.email !== r.created_by &&
+                  <> <button className="link" onClick={() => ruleAct(r, "widen")}>widen to every layout</button></>}
+                {admin && (r.state === "retired"
+                  ? <> <button className="link" onClick={() => ruleAct(r, "restore")}>switch on</button></>
+                  : <> <button className="link" onClick={() => ruleAct(r, "retire")}>switch off</button></>)}
+              </td>
+            </tr>
+          ))}
+          {!rules.length && <tr><td colSpan={7} className="muted">No rules yet. Add one from a document in review.</td></tr>}
         </tbody>
       </table>
 
