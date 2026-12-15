@@ -60,7 +60,8 @@ export class AuditService {
     if (src.audit_of) throw new BadRequestException("this is already an audit copy");
     const answers = Object.fromEntries(await this.latestValues(sourceId));
     if (!Object.keys(answers).length) throw new BadRequestException("the document has no values");
-    const [copy] = await this.db.query<{ id: string }>("insert into documents (file_id, audit_of) values ($1, $2) returning id", [src.file_id, sourceId]);
+    const [copy] = await this.db.query<{ id: string }>(`insert into documents (file_id, audit_of, document_type_id)
+       select $1, $2, document_type_id from documents where id = $2 returning id`, [src.file_id, sourceId]);
     await this.db.query("insert into audit_items (document_id, source_document_id, answers, created_by) values ($1, $2, $3, $4)",
       [copy!.id, sourceId, JSON.stringify(answers), user.email]);
     await this.queue.enqueue(copy!.id);

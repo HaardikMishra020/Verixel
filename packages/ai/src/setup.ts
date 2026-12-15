@@ -1,16 +1,18 @@
 import { AiGateway, AnthropicProvider, type ModelProvider, type PriceTable } from "./gateway.js";
 import { GroqProvider } from "./groq.js";
+import { OwnServerProvider } from "./own-server.js";
 
 /**
  * Turning AI on, shared by the worker and the API. AI_PROVIDER picks the provider: "anthropic"
- * (Claude; `ant auth login` or ANTHROPIC_API_KEY) or "groq" (GROQ_API_KEY). Anything else means
+ * (Claude; `ant auth login` or ANTHROPIC_API_KEY), "groq" (GROQ_API_KEY), or "own_server" (a model
+ * on our own servers, such as vLLM, at OWN_MODEL_URL; see own-server.ts). Anything else means
  * off, so a laptop or test run never spends by surprise. Settings and the spend log live in the
  * database; `query` runs one statement and returns its rows.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Query = <T extends Record<string, any> = Record<string, any>>(sql: string, params?: unknown[]) => Promise<T[]>;
 
-export const PROVIDERS = ["anthropic", "groq"] as const;
+export const PROVIDERS = ["anthropic", "groq", "own_server"] as const;
 export function aiProvider(): (typeof PROVIDERS)[number] | null {
   const p = process.env.AI_PROVIDER?.trim().toLowerCase();
   return (PROVIDERS as readonly string[]).includes(p ?? "") ? (p as (typeof PROVIDERS)[number]) : null;
@@ -30,8 +32,13 @@ async function makeProvider(query: Query): Promise<ModelProvider> {
     if (!process.env.GROQ_API_KEY) throw new Error("AI_PROVIDER=groq needs GROQ_API_KEY");
     return new GroqProvider(String(await aiSetting(query, "ai.groq_model", "openai/gpt-oss-120b")));
   }
+  if (which === "own_server") {
+    const url = process.env.OWN_MODEL_URL;
+    if (!url) throw new Error("AI_PROVIDER=own_server needs OWN_MODEL_URL (the server's base URL up to /v1)");
+    return new OwnServerProvider(String(await aiSetting(query, "ai.own_model", "Qwen/Qwen2.5-VL-7B-Instruct")), url, process.env.OWN_MODEL_KEY);
+  }
   if (which === "anthropic") return new AnthropicProvider(String(await aiSetting(query, "ai.model", "claude-opus-5-5")));
-  throw new Error("AI is off (set AI_PROVIDER to anthropic or groq)");
+  throw new Error("AI is off (set AI_PROVIDER to anthropic, groq or own_server)");
 }
 
 /** A gateway with the daily spend cap, prices and call log from the database. */

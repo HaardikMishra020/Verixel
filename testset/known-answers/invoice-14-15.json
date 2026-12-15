@@ -1,0 +1,143 @@
+{
+  "id": "invoice-14-15",
+  "file": "invoice-14-15.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0114",
+    "invoice_date": "2024-05-19",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27GRNPV4013S1ZQ",
+    "buyer_name": "Acme Builders LLP",
+    "buyer_gstin": "27WSRPO2112I1ZZ",
+    "place_of_supply": "Maharashtra",
+    "taxable_value": 39409019,
+    "cgst": 3546812,
+    "sgst": 3546812,
+    "igst": null,
+    "total": 46502643
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 13,
+      "rate": 129354,
+      "amount": 1681602
+    },
+    {
+      "line_no": 2,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 20,
+      "rate": 145619,
+      "amount": 2912380
+    },
+    {
+      "line_no": 3,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 17,
+      "rate": 97850,
+      "amount": 1663450
+    },
+    {
+      "line_no": 4,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 4,
+      "rate": 244559,
+      "amount": 978236
+    },
+    {
+      "line_no": 5,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 25,
+      "rate": 18954,
+      "amount": 473850
+    },
+    {
+      "line_no": 6,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 33,
+      "rate": 243407,
+      "amount": 8032431
+    },
+    {
+      "line_no": 7,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 11,
+      "rate": 32271,
+      "amount": 354981
+    },
+    {
+      "line_no": 8,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 8,
+      "rate": 46662,
+      "amount": 373296
+    },
+    {
+      "line_no": 9,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 30,
+      "rate": 156343,
+      "amount": 4690290
+    },
+    {
+      "line_no": 10,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 15,
+      "rate": 155282,
+      "amount": 2329230
+    },
+    {
+      "line_no": 11,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 29,
+      "rate": 33474,
+      "amount": 970746
+    },
+    {
+      "line_no": 12,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 31,
+      "rate": 230717,
+      "amount": 7152227
+    },
+    {
+      "line_no": 13,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 37,
+      "rate": 113960,
+      "amount": 4216520
+    },
+    {
+      "line_no": 14,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 27,
+      "rate": 23785,
+      "amount": 642195
+    },
+    {
+      "line_no": 15,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 15,
+      "rate": 195839,
+      "amount": 2937585
+    }
+  ]
+}

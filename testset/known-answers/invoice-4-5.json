@@ -1,0 +1,63 @@
+{
+  "id": "invoice-4-5",
+  "file": "invoice-4-5.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0104",
+    "invoice_date": "2024-05-14",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27KQFPJ2001W1Z8",
+    "buyer_name": "Northwind Interiors",
+    "buyer_gstin": "33SOIPA8630R1Z4",
+    "place_of_supply": "Tamil Nadu",
+    "taxable_value": 7239007,
+    "cgst": null,
+    "sgst": null,
+    "igst": 1303021,
+    "total": 8542028
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 1,
+      "rate": 201186,
+      "amount": 201186
+    },
+    {
+      "line_no": 2,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 13,
+      "rate": 101044,
+      "amount": 1313572
+    },
+    {
+      "line_no": 3,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 28,
+      "rate": 180666,
+      "amount": 5058648
+    },
+    {
+      "line_no": 4,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 3,
+      "rate": 68367,
+      "amount": 205101
+    },
+    {
+      "line_no": 5,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 15,
+      "rate": 30700,
+      "amount": 460500
+    }
+  ]
+}

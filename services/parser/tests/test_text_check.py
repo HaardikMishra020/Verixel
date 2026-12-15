@@ -77,3 +77,10 @@ def test_a_text_layer_that_lies_is_caught_and_the_page_is_read_from_the_picture(
     assert any("text says 7,735.42, page shows 1,735.42" in n for n in p.text_layer_notes)
     text = " ".join(e.text for e in p.elements if e.kind == "line")
     assert "1,735.42" in text and "7,735.42" not in text
+
+
+def test_a_letter_o_that_ocr_reads_as_zero_does_not_accuse_the_text_layer():
+    # A GSTIN may hold the letter O right after digits; OCR reads it as a zero.
+    from verixel_parser.readers import _digits
+    assert _digits("27KBDPP9709O1ZM") == _digits("27KBDPP970901ZM")
+    assert _digits("1,735.42") != _digits("7,735.42")

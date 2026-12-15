@@ -1,0 +1,159 @@
+{
+  "id": "invoice-16-17",
+  "file": "invoice-16-17.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0116",
+    "invoice_date": "2024-05-25",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27VCUPI6215L1ZI",
+    "buyer_name": "Blue Lotus Facilities",
+    "buyer_gstin": "29XTNPQ2608V1ZV",
+    "place_of_supply": "Karnataka",
+    "taxable_value": 47739147,
+    "cgst": null,
+    "sgst": null,
+    "igst": 8593046,
+    "total": 56332193
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 39,
+      "rate": 64987,
+      "amount": 2534493
+    },
+    {
+      "line_no": 2,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 13,
+      "rate": 4534,
+      "amount": 58942
+    },
+    {
+      "line_no": 3,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 23,
+      "rate": 31287,
+      "amount": 719601
+    },
+    {
+      "line_no": 4,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 20,
+      "rate": 29797,
+      "amount": 595940
+    },
+    {
+      "line_no": 5,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 3,
+      "rate": 16605,
+      "amount": 49815
+    },
+    {
+      "line_no": 6,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 26,
+      "rate": 228935,
+      "amount": 5952310
+    },
+    {
+      "line_no": 7,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 35,
+      "rate": 157120,
+      "amount": 5499200
+    },
+    {
+      "line_no": 8,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 2,
+      "rate": 196735,
+      "amount": 393470
+    },
+    {
+      "line_no": 9,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 4,
+      "rate": 139629,
+      "amount": 558516
+    },
+    {
+      "line_no": 10,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 13,
+      "rate": 174242,
+      "amount": 2265146
+    },
+    {
+      "line_no": 11,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 10,
+      "rate": 22544,
+      "amount": 225440
+    },
+    {
+      "line_no": 12,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 32,
+      "rate": 222737,
+      "amount": 7127584
+    },
+    {
+      "line_no": 13,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 32,
+      "rate": 6769,
+      "amount": 216608
+    },
+    {
+      "line_no": 14,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 16,
+      "rate": 119087,
+      "amount": 1905392
+    },
+    {
+      "line_no": 15,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 39,
+      "rate": 170459,
+      "amount": 6647901
+    },
+    {
+      "line_no": 16,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 25,
+      "rate": 168985,
+      "amount": 4224625
+    },
+    {
+      "line_no": 17,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 36,
+      "rate": 243449,
+      "amount": 8764164
+    }
+  ]
+}

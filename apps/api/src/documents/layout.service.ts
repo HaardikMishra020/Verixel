@@ -1,15 +1,14 @@
 import { ConflictException, Injectable, UnprocessableEntityException } from "@nestjs/common";
 import {
-  bankStatement, extractDocument, findKnownLabels, layoutProfileSchema, linesOf, mappingFromProfile, profileFromMapping,
+  extractDocument, findKnownLabels, layoutProfileSchema, linesOf, mappingFromProfile, profileFromMapping,
   toExtractionOutput, type LayoutMapping, type LayoutProfile,
 } from "@verixel/core";
 import { Db } from "../db/db";
 import { PipelineQueue } from "../queue/pipeline-queue";
 import type { User } from "../auth/auth.service";
-import { DocumentsService } from "./documents.service";
+import { defOf, DocumentsService } from "./documents.service";
 import { knownAliases } from "../learning/aliases";
 
-const def = bankStatement;
 
 /**
  * Map on the page: a reviewer names the columns and header labels of a layout. The mapping becomes a
@@ -28,6 +27,7 @@ export class LayoutService {
 
   async get(id: string) {
     const doc = await this.docs.loadDoc(id);
+    const def = defOf(doc);
     const current = await this.currentProfile(id);
     const model = await this.docs.loadModel(doc);
     // The first lines of page 1 help the reviewer name the issuer.
@@ -43,7 +43,7 @@ export class LayoutService {
     };
   }
 
-  private build(mapping: LayoutMapping, base?: LayoutProfile) {
+  private build(mapping: LayoutMapping, def: ReturnType<typeof defOf>, base?: LayoutProfile) {
     const r = profileFromMapping(mapping, def, { base });
     if (!r.ok) throw new UnprocessableEntityException({ message: r.errors.join("; "), errors: r.errors });
     return r.profile;
@@ -52,8 +52,9 @@ export class LayoutService {
   /** Try the mapping on this document without saving anything. */
   async preview(id: string, mapping: LayoutMapping) {
     const doc = await this.docs.loadDoc(id);
+    const def = defOf(doc);
     const current = await this.currentProfile(id);
-    const profile = this.build(mapping, current?.profile);
+    const profile = this.build(mapping, def, current?.profile);
     const model = await this.docs.loadModel(doc);
     const run = extractDocument(model, [], def, undefined, profile);
     if (run.outcome !== "read") return { outcome: run.outcome, reason: run.reason, notes: run.notes };
@@ -75,6 +76,7 @@ export class LayoutService {
   /** Save the mapping as a candidate profile and read the whole document again with it. */
   async save(id: string, user: User, mapping: LayoutMapping) {
     const doc = await this.docs.loadDoc(id);
+    const def = defOf(doc);
     if (doc.status === "approved") throw new ConflictException("approved documents are locked");
     const current = await this.currentProfile(id);
     const preview = await this.preview(id, mapping);
@@ -85,7 +87,7 @@ export class LayoutService {
     const baseId = `${mapping.issuer.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}-mapped`;
     const [{ n }] = await this.db.query<{ n: number }>(
       "select count(*)::int as n from layout_profiles where profile->>'id' like $1", [`${baseId}-v%`]);
-    const profile = { ...this.build(mapping, current?.profile), id: `${baseId}-v${n + 1}`, layoutVersion: n + 1 };
+    const profile = { ...this.build(mapping, def, current?.profile), id: `${baseId}-v${n + 1}`, layoutVersion: n + 1 };
     const [row] = await this.db.query<{ id: string }>(
       `insert into layout_profiles (document_type, fingerprint, version, profile, scope, state, source)
        values ($1, '', $2, $3, $4, 'candidate', 'map-correction') returning id`,

@@ -1,7 +1,7 @@
 "use client";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, AuthError, postJson } from "../../lib/api";
-import { display, label, MONEY, STATUS, type Status } from "../../lib/format";
+import { display, label, MONEY, registerTypes, STATUS, TEXT, type Status } from "../../lib/format";
 import { SignInNotice } from "../../session";
 import { MapPanel } from "./MapPanel";
 import { RulePanel } from "./RulePanel";
@@ -18,7 +18,7 @@ interface View {
     id: string; status: string; original_name: string; kind: string; profile: string | null; profile_state: string | null;
     decline_reason: string | null; notes: string[]; summary: Record<Status, number> | null;
   };
-  definition: { fields: string[]; columns: string[] };
+  definition: { name: string; fields: string[]; columns: string[]; types?: Record<string, string> };
   pages: { number: number; width: number | null; height: number | null }[];
   fields: Record<string, Value>;
   rows: Record<string, Value>[];
@@ -55,7 +55,7 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
   const [picked, setPicked] = useState<Word[]>([]);
 
   const load = useCallback(async () => {
-    try { setView(await api<View>(`/documents/${id}`)); }
+    try { const v = await api<View>(`/documents/${id}`); registerTypes(v.definition.types); setView(v); }
     catch (e) { if (e instanceof AuthError) setSignedOut(true); else setError((e as Error).message); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
@@ -195,7 +195,7 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
                     onSaved={() => { setMapping(false); setPicked([]); setToast("Layout saved; reading the document again"); setTimeout(() => setToast(null), 4000); load(); }} />
         ) : ruling ? (
           <RulePanel docId={id} columns={view.definition.columns}
-                     suggestion={sel?.value_ref.startsWith("row:") ? view.rows[Number(sel.value_ref.split(":")[1])]?.narration?.raw_text ?? undefined : undefined}
+                     suggestion={sel?.value_ref.startsWith("row:") ? view.rows[Number(sel.value_ref.split(":")[1])]?.[view.definition.columns.find((c) => TEXT.has(c)) ?? "narration"]?.raw_text ?? undefined : undefined}
                      onClose={() => setRuling(false)}
                      onSaved={(msg) => { setRuling(false); setToast(msg); setTimeout(() => setToast(null), 4000); load(); }} />
         ) : (
@@ -206,7 +206,7 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
               if (changed) onSaved(changed); else load();
             }} onShow={(ref) => { setSelected(ref); setEditing(false); }} />
           )}
-          <h3>Statement</h3>
+          <h3>{view.definition.name === "gst_invoice" ? "Invoice" : view.definition.name === "bank_statement" ? "Statement" : label(view.definition.name)}</h3>
           <table className="fields">
             <tbody>
               {view.definition.fields.map((f) => {
@@ -277,7 +277,7 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
 function ValueCell({ v, name, selected, onClick }: { v: Value; name: string; selected: boolean; onClick: () => void }) {
   const st = STATUS[v.status];
   const empty = (v.value === null || v.value === "") && !v.raw_text && v.status === "cannot_check";
-  const cls = ["v", st.cls, selected && "sel", MONEY.has(name) && "num", name === "narration" && "wrap", empty && "empty"].filter(Boolean).join(" ");
+  const cls = ["v", st.cls, selected && "sel", MONEY.has(name) && "num", TEXT.has(name) && "wrap", empty && "empty"].filter(Boolean).join(" ");
   return (
     <td data-ref={v.value_ref} className={cls} onClick={onClick} title={v.status_reason ?? st.label}>
       <span className="ic" aria-label={st.label}>{st.icon}</span>

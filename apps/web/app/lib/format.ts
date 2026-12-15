@@ -12,6 +12,16 @@ export function formatPaise(paise: number): string {
 
 export const MONEY = new Set(["debit", "credit", "balance", "opening_balance", "closing_balance"]);
 export const DATES = new Set(["date", "value_date", "period_from", "period_to"]);
+export const TEXT = new Set(["narration"]);
+
+/** Learn a document type's money, date and long-text names from its definition (sent with the document). */
+export function registerTypes(types: Record<string, string> | undefined) {
+  for (const [name, type] of Object.entries(types ?? {})) {
+    if (type === "money") MONEY.add(name);
+    if (type === "date") DATES.add(name);
+    if (type === "text") TEXT.add(name);
+  }
+}
 
 export function display(name: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "";

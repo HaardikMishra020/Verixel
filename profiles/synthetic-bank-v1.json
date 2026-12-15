@@ -88,6 +88,7 @@
     },
     "rowStartColumn": "date",
     "continuation": "append_narration",
+    "continuationColumn": "narration",
     "skip": [
       {
         "lineMatches": "^Page Total"

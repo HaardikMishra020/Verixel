@@ -2,12 +2,14 @@ import { computeStatuses, runChecks, summarise, type StatusVerdict, type ValueSt
 import { DEFAULT_CHECK_SETTINGS, type CheckResult, type CheckSettings } from "./checks/types.js";
 import type { DocumentTypeDefinition } from "./definition.js";
 import { bankStatement } from "./definitions/bank-statement.js";
+import { definitionOf } from "./definitions/index.js";
 import type { ExtractedDocument, ExtractedValue } from "./document.js";
 import type { DocumentModel, Element } from "./model.js";
 import { matchProfile } from "./profile/match.js";
 import { readWithProfile } from "./profile/reader.js";
 import { applyRules, ruleInScope, type Rule, type RuleChange } from "./rules.js";
-import { crossStatementChecks, type StatementFacts } from "./checks/cross.js";
+import type { StatementFacts } from "./checks/cross.js";
+import { PATTERN_MODULES } from "./patterns/index.js";
 import type { LayoutProfile } from "./profile/schema.js";
 
 /**
@@ -35,7 +37,8 @@ export type ExtractionRun =
 export function extractDocument(
   model: DocumentModel,
   profiles: LayoutProfile[],
-  def: DocumentTypeDefinition = bankStatement,
+  /** The document's type, or "any": match every profile and read with the matched one's type. */
+  type: DocumentTypeDefinition | "any" = bankStatement,
   settings: CheckSettings = DEFAULT_CHECK_SETTINGS,
   /** Read with this profile instead of matching one (a reviewer mapped the layout by hand). */
   forceProfile?: LayoutProfile,
@@ -72,14 +75,16 @@ export function extractDocument(
   const typed = model.pages.every((p) => p.page_type);
   const match = forceProfile
     ? { profile: forceProfile, fingerprint: null as string | null }
-    : matchProfile(readable, profiles, def.name);
+    : matchProfile(readable, profiles, type === "any" ? undefined : type.name);
   if (!match) {
-    if (typed && !model.pages.some((p) => p.page_type === "statement")) {
+    // Only bank statements have a page type of their own yet; another type is never declined here.
+    if ((type === "any" || type.name === "bank_statement") && typed && !model.pages.some((p) => p.page_type === "statement")) {
       const kinds = model.pages.map((p) => `page ${p.number}: ${p.page_type}`).join(", ");
-      return { outcome: "declined", reason: `this does not look like a bank statement: no page has dated rows with amounts (${kinds})`, notes };
+      return { outcome: "declined", reason: `no saved layout fits, and this does not look like a bank statement: no page has dated rows with amounts (${kinds})`, notes };
     }
     return { outcome: "new_layout", reason: "no saved layout profile fits this document", notes };
   }
+  const def = type === "any" ? definitionOf(match.profile.documentType) : type;
 
   const read = readWithProfile(readable, match.profile, def);
   // Rules (5.1): structured changes to how rows are taken, in scope for this issuer and layout.
@@ -148,8 +153,9 @@ export function compareReadings(grounding: string[], elements: Map<string, Eleme
 export function withOtherStatements<R extends Extract<ExtractionRun, { outcome: "read" }>>(
   run: R, def: DocumentTypeDefinition, others: StatementFacts[], settings: CheckSettings = DEFAULT_CHECK_SETTINGS,
 ): R {
-  if (!others.length || def.pattern !== "ledger") return run;
-  const cross = crossStatementChecks(run.doc, others, settings);
+  const check = PATTERN_MODULES[def.pattern]?.crossDocument;
+  if (!others.length || !check) return run;
+  const cross = check(run.doc, others, settings);
   if (!cross.length) return run;
   const results = [...run.results, ...cross];
   const statuses = computeStatuses(run.doc, results);

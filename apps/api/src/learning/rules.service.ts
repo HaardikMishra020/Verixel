@@ -6,10 +6,9 @@ import {
 } from "@verixel/core";
 import type { User } from "../auth/auth.service";
 import { Db } from "../db/db";
-import { DocumentsService } from "../documents/documents.service";
+import { defOf, DocumentsService } from "../documents/documents.service";
 import { PipelineQueue } from "../queue/pipeline-queue";
 
-const def = bankStatement;
 type State = Rule["state"];
 
 interface RuleRow {
@@ -87,14 +86,20 @@ export class RulesService {
 
   private async read(documentId: string, profile: LayoutProfile, rules: Rule[]): Promise<Extract<ExtractionRun, { outcome: "read" }>> {
     const doc = await this.docs.loadDoc(documentId);
+    const def = defOf(doc);
     const model = await this.docs.loadModel(doc);
     const run = extractDocument(model, [], def, undefined, profile, rules);
     if (run.outcome !== "read") throw new UnprocessableEntityException(`the document could not be read again: ${run.reason}`);
     return run;
   }
 
-  private validate(p: Pick<Rule, "condition" | "action">) {
-    const problems = checkRuleFields(p, Object.keys(def.table!.columns));
+  private async defFor(documentId: string) {
+    return defOf(await this.docs.loadDoc(documentId));
+  }
+
+  private validate(p: Pick<Rule, "condition" | "action">, def: ReturnType<typeof defOf>) {
+    if (!def.table) throw new UnprocessableEntityException(`a ${def.name} has no table rows for a rule to act on`);
+    const problems = checkRuleFields(p, Object.keys(def.table.columns));
     if (problems.length) throw new UnprocessableEntityException(problems.join("; "));
   }
 
@@ -135,7 +140,8 @@ export class RulesService {
   /** What a proposed rule would do: on this document, and replayed over approved documents. */
   async preview(documentId: string, input: RuleProposal) {
     const p = ruleProposalSchema.parse(input);
-    this.validate(p);
+    const def = await this.defFor(documentId);
+    this.validate(p, def);
     const profile = await this.layoutOf(documentId);
     const rule: Rule = ruleSchema.parse({
       id: "proposed", documentType: def.name, condition: p.condition, action: p.action, state: "candidate",
@@ -164,9 +170,10 @@ export class RulesService {
     const words = instruction?.trim();
     if (!words) throw new UnprocessableEntityException("say in words what is wrong first");
     if (words.length > 500) throw new UnprocessableEntityException("keep the instruction under 500 characters");
-    if (!aiEnabled()) throw new ServiceUnavailableException("AI is off (set AI_PROVIDER to anthropic or groq); build the rule by hand below");
+    if (!aiEnabled()) throw new ServiceUnavailableException("AI is off (set AI_PROVIDER to anthropic, groq or own_server); build the rule by hand below");
     const profile = await this.layoutOf(documentId);
     const run = await this.read(documentId, profile, await this.activeRules());
+    const def = await this.defFor(documentId);
     const columns = Object.keys(def.table?.columns ?? {});
     const rows = run.doc.rows.map((r, n) => ({ n, cells: Object.fromEntries(columns.map((c) => [c, r[c]?.raw ?? null])) }));
     const query: Query = (sql, params) => this.db.query(sql, params) as never;
@@ -191,6 +198,7 @@ export class RulesService {
 
   async create(documentId: string, input: RuleProposal, user: User) {
     const preview = await this.preview(documentId, input);
+    const def = await this.defFor(documentId);
     if (!preview.changes.length) throw new UnprocessableEntityException("the rule changes nothing on this document");
     // A rule must not make the document it was written on worse: more values whose checks fail.
     if (preview.after.summary.check_failed > preview.before.summary.check_failed) {

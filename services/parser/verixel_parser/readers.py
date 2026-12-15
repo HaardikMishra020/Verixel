@@ -74,8 +74,14 @@ TEXT_CHECK_MIN_SCORE = 0.9  # an OCR reading below this cannot accuse the text l
 _DIGITS = re.compile(r"\d")
 
 
+# Letters a picture cannot tell from digits: an identifier such as a GSTIN may hold the letter O
+# right after digits, which OCR reads as a zero. Both sides are mapped before comparing, so such a
+# reading never accuses a text layer that is right.
+_CONFUSABLE = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1"})
+
+
 def _digits(text: str) -> str:
-    return "".join(_DIGITS.findall(text))
+    return "".join(_DIGITS.findall(text.translate(_CONFUSABLE)))
 
 
 def _check_text_against_picture(page: Page, img, scale: float) -> list[dict] | None:
@@ -103,7 +109,7 @@ def _check_text_against_picture(page: Page, img, scale: float) -> list[dict] | N
     return mismatches
 
 
-def read_pdf(data: bytes, password: str | None = None) -> DocumentModel:
+def read_pdf(data: bytes, password: str | None = None, as_picture: bool = False) -> DocumentModel:
     import pdfplumber
     import pikepdf
 
@@ -117,6 +123,8 @@ def read_pdf(data: bytes, password: str | None = None) -> DocumentModel:
         for n, p in enumerate(pdf.pages, start=1):
             words = p.extract_words(keep_blank_chars=False, use_text_flow=False, extra_attrs=["size"])
             trust, notes = _text_layer_trust(p, words)
+            if as_picture:  # read as if scanned: the text layer is ignored and the picture OCR'd (test sets)
+                words, trust, notes = [], "none", ["text layer ignored: read as a picture"]
             page = Page(number=n, width=float(p.width), height=float(p.height), text_layer=trust, text_layer_notes=notes)
             _add_words(page, n, words, "text_layer")
             if trust == "none":
@@ -331,10 +339,10 @@ def read_docx(data: bytes) -> DocumentModel:
     return DocumentModel(kind="docx", sha256=sha256(data), pages=[page])
 
 
-def build_document_model(data: bytes, filename: str = "", password: str | None = None) -> DocumentModel:
+def build_document_model(data: bytes, filename: str = "", password: str | None = None, as_picture: bool = False) -> DocumentModel:
     kind = sniff_kind(data, filename)
     if kind == "pdf":
-        return read_pdf(data, password)
+        return read_pdf(data, password, as_picture)
     if kind == "xlsx":
         return read_xlsx(data)
     if kind == "xls":

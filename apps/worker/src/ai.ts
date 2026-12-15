@@ -7,7 +7,7 @@ import { q } from "./db.js";
 
 /**
  * AI in the worker: only the new-layout investigator, and only when it is switched on
- * (AI_PROVIDER=anthropic or groq; see @verixel/ai setup).
+ * (AI_PROVIDER=anthropic, groq or own_server; see @verixel/ai setup).
  */
 export const PROVIDERS = LIST;
 export const aiProvider = provider;

@@ -1,6 +1,6 @@
 import type { ValueType } from "../definition.js";
 import { parseDate } from "./date.js";
-import { parseAccountNumber, parseIfsc, parsePan } from "./formats.js";
+import { parseAccountNumber, parseGstin, parseIfsc, parsePan } from "./formats.js";
 import { parseMoney, signedPaise } from "./money.js";
 
 export type ReadResult = { ok: true; value: string | number } | { ok: false; reason: string };
@@ -27,6 +27,10 @@ export function readTyped(type: ValueType, raw: string, opts: { absolute?: boole
     }
     case "pan": {
       const r = parsePan(raw);
+      return r.ok ? { ok: true, value: r.value } : r;
+    }
+    case "gstin": {
+      const r = parseGstin(raw);
       return r.ok ? { ok: true, value: r.value } : r;
     }
     case "account_number": {

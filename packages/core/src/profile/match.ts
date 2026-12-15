@@ -1,5 +1,6 @@
 import { linesOf, type DocumentModel } from "../model.js";
-import { findTableHeader, fingerprintHeader, normLabel } from "./reader.js";
+import { findTableHeader, fingerprintHeader } from "./reader.js";
+import { foldLabel } from "./text.js";
 import type { LayoutProfile } from "./schema.js";
 
 export interface ProfileMatch {
@@ -19,13 +20,13 @@ const STATE_RANK = { trusted: 2, candidate: 1, retired: 0 } as const;
 export function matchProfile(model: DocumentModel, profiles: LayoutProfile[], documentType?: string): ProfileMatch | null {
   const firstPages = new Set(model.pages.slice(0, 2).map((p) => p.number));
   const lines = linesOf(model).filter((l) => firstPages.has(l.page));
-  const text = ` ${normLabel(lines.map((l) => l.text).join(" "))} `;
+  const text = ` ${foldLabel(lines.map((l) => l.text).join(" "))} `;
 
   let best: ProfileMatch | null = null;
   for (const profile of profiles) {
     if (profile.state === "retired") continue;
     if (documentType && profile.documentType !== documentType) continue;
-    if (!profile.identify.anyText.some((s) => text.includes(` ${normLabel(s)} `))) continue;
+    if (!profile.identify.anyText.some((s) => text.includes(` ${foldLabel(s)} `))) continue;
     for (const line of lines) {
       const hit = findTableHeader(line, profile);
       if (!hit) continue;

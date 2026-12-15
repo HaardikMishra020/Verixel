@@ -49,7 +49,7 @@ def test_xlsx_cells_get_sheet_row_col_ids():
 
 def test_api_document_model_and_unsupported_type():
     client = TestClient(app)
-    assert client.get("/health").json() == {"ok": True}
+    assert client.get("/health").json()["ok"] is True
     r = client.post("/document-model", files={"file": ("s.pdf", make_pdf(STATEMENT), "application/pdf")})
     assert r.status_code == 200
     assert r.json()["pages"][0]["elements"][0]["id"].startswith("p1-")

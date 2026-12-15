@@ -1,0 +1,103 @@
+{
+  "id": "invoice-9-10",
+  "file": "invoice-9-10.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0109",
+    "invoice_date": "2024-05-03",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27VRWPC7507U1Z4",
+    "buyer_name": "Blue Lotus Facilities",
+    "buyer_gstin": "07UDZPH9871M1ZT",
+    "place_of_supply": "Delhi",
+    "taxable_value": 22381332,
+    "cgst": null,
+    "sgst": null,
+    "igst": 4028640,
+    "total": 26409972
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 7,
+      "rate": 165270,
+      "amount": 1156890
+    },
+    {
+      "line_no": 2,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 16,
+      "rate": 248331,
+      "amount": 3973296
+    },
+    {
+      "line_no": 3,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 23,
+      "rate": 14258,
+      "amount": 327934
+    },
+    {
+      "line_no": 4,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 24,
+      "rate": 156463,
+      "amount": 3755112
+    },
+    {
+      "line_no": 5,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 20,
+      "rate": 149827,
+      "amount": 2996540
+    },
+    {
+      "line_no": 6,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 30,
+      "rate": 154586,
+      "amount": 4637580
+    },
+    {
+      "line_no": 7,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 10,
+      "rate": 220147,
+      "amount": 2201470
+    },
+    {
+      "line_no": 8,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 2,
+      "rate": 46479,
+      "amount": 92958
+    },
+    {
+      "line_no": 9,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 14,
+      "rate": 198128,
+      "amount": 2773792
+    },
+    {
+      "line_no": 10,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 2,
+      "rate": 232880,
+      "amount": 465760
+    }
+  ]
+}

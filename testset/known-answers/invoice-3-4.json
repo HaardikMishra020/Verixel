@@ -1,0 +1,55 @@
+{
+  "id": "invoice-3-4",
+  "file": "invoice-3-4.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0103",
+    "invoice_date": "2024-05-10",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27DLBPQ9899M1ZU",
+    "buyer_name": "Acme Builders LLP",
+    "buyer_gstin": "29RBKPY8382X1ZA",
+    "place_of_supply": "Karnataka",
+    "taxable_value": 8875008,
+    "cgst": null,
+    "sgst": null,
+    "igst": 1597501,
+    "total": 10472509
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 8,
+      "rate": 108369,
+      "amount": 866952
+    },
+    {
+      "line_no": 2,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 36,
+      "rate": 171586,
+      "amount": 6177096
+    },
+    {
+      "line_no": 3,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 5,
+      "rate": 213948,
+      "amount": 1069740
+    },
+    {
+      "line_no": 4,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 15,
+      "rate": 50748,
+      "amount": 761220
+    }
+  ]
+}

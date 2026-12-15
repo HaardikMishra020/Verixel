@@ -1,0 +1,135 @@
+{
+  "id": "invoice-13-14",
+  "file": "invoice-13-14.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0113",
+    "invoice_date": "2024-05-15",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27YMKPC2911I1ZL",
+    "buyer_name": "Northwind Interiors",
+    "buyer_gstin": "27VFTPM1864O1ZY",
+    "place_of_supply": "Maharashtra",
+    "taxable_value": 46263663,
+    "cgst": 4163730,
+    "sgst": 4163730,
+    "igst": null,
+    "total": 54591123
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 19,
+      "rate": 36537,
+      "amount": 694203
+    },
+    {
+      "line_no": 2,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 3,
+      "rate": 216161,
+      "amount": 648483
+    },
+    {
+      "line_no": 3,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 34,
+      "rate": 131132,
+      "amount": 4458488
+    },
+    {
+      "line_no": 4,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 16,
+      "rate": 226940,
+      "amount": 3631040
+    },
+    {
+      "line_no": 5,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 16,
+      "rate": 145129,
+      "amount": 2322064
+    },
+    {
+      "line_no": 6,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 16,
+      "rate": 125643,
+      "amount": 2010288
+    },
+    {
+      "line_no": 7,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 19,
+      "rate": 219846,
+      "amount": 4177074
+    },
+    {
+      "line_no": 8,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 31,
+      "rate": 96625,
+      "amount": 2995375
+    },
+    {
+      "line_no": 9,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 2,
+      "rate": 164700,
+      "amount": 329400
+    },
+    {
+      "line_no": 10,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 36,
+      "rate": 20801,
+      "amount": 748836
+    },
+    {
+      "line_no": 11,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 39,
+      "rate": 163940,
+      "amount": 6393660
+    },
+    {
+      "line_no": 12,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 30,
+      "rate": 234707,
+      "amount": 7041210
+    },
+    {
+      "line_no": 13,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 20,
+      "rate": 167556,
+      "amount": 3351120
+    },
+    {
+      "line_no": 14,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 33,
+      "rate": 226134,
+      "amount": 7462422
+    }
+  ]
+}

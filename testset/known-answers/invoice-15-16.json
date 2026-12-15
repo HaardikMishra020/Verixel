@@ -1,0 +1,151 @@
+{
+  "id": "invoice-15-16",
+  "file": "invoice-15-16.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0115",
+    "invoice_date": "2024-05-22",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27NXRPP5114C1Z2",
+    "buyer_name": "Northwind Interiors",
+    "buyer_gstin": "29WGPPP2360B1ZQ",
+    "place_of_supply": "Karnataka",
+    "taxable_value": 41497316,
+    "cgst": null,
+    "sgst": null,
+    "igst": 7469517,
+    "total": 48966833
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 6,
+      "rate": 222171,
+      "amount": 1333026
+    },
+    {
+      "line_no": 2,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 36,
+      "rate": 75076,
+      "amount": 2702736
+    },
+    {
+      "line_no": 3,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 40,
+      "rate": 64569,
+      "amount": 2582760
+    },
+    {
+      "line_no": 4,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 32,
+      "rate": 12178,
+      "amount": 389696
+    },
+    {
+      "line_no": 5,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 34,
+      "rate": 142780,
+      "amount": 4854520
+    },
+    {
+      "line_no": 6,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 10,
+      "rate": 111171,
+      "amount": 1111710
+    },
+    {
+      "line_no": 7,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 3,
+      "rate": 94696,
+      "amount": 284088
+    },
+    {
+      "line_no": 8,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 25,
+      "rate": 246698,
+      "amount": 6167450
+    },
+    {
+      "line_no": 9,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 17,
+      "rate": 147986,
+      "amount": 2515762
+    },
+    {
+      "line_no": 10,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 34,
+      "rate": 39762,
+      "amount": 1351908
+    },
+    {
+      "line_no": 11,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 20,
+      "rate": 153009,
+      "amount": 3060180
+    },
+    {
+      "line_no": 12,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 32,
+      "rate": 226727,
+      "amount": 7255264
+    },
+    {
+      "line_no": 13,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 15,
+      "rate": 60364,
+      "amount": 905460
+    },
+    {
+      "line_no": 14,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 22,
+      "rate": 71436,
+      "amount": 1571592
+    },
+    {
+      "line_no": 15,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 27,
+      "rate": 183149,
+      "amount": 4945023
+    },
+    {
+      "line_no": 16,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 13,
+      "rate": 35857,
+      "amount": 466141
+    }
+  ]
+}

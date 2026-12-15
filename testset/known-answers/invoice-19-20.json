@@ -1,0 +1,183 @@
+{
+  "id": "invoice-19-20",
+  "file": "invoice-19-20.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0119",
+    "invoice_date": "2024-05-08",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27RSEPO9519P1ZE",
+    "buyer_name": "Acme Builders LLP",
+    "buyer_gstin": "33YHIPV3352D1ZS",
+    "place_of_supply": "Tamil Nadu",
+    "taxable_value": 53684924,
+    "cgst": null,
+    "sgst": null,
+    "igst": 9663286,
+    "total": 63348210
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 18,
+      "rate": 93438,
+      "amount": 1681884
+    },
+    {
+      "line_no": 2,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 23,
+      "rate": 42906,
+      "amount": 986838
+    },
+    {
+      "line_no": 3,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 12,
+      "rate": 181442,
+      "amount": 2177304
+    },
+    {
+      "line_no": 4,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 25,
+      "rate": 82655,
+      "amount": 2066375
+    },
+    {
+      "line_no": 5,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 31,
+      "rate": 138082,
+      "amount": 4280542
+    },
+    {
+      "line_no": 6,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 36,
+      "rate": 82227,
+      "amount": 2960172
+    },
+    {
+      "line_no": 7,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 12,
+      "rate": 94395,
+      "amount": 1132740
+    },
+    {
+      "line_no": 8,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 14,
+      "rate": 46844,
+      "amount": 655816
+    },
+    {
+      "line_no": 9,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 5,
+      "rate": 114558,
+      "amount": 572790
+    },
+    {
+      "line_no": 10,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 29,
+      "rate": 77683,
+      "amount": 2252807
+    },
+    {
+      "line_no": 11,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 21,
+      "rate": 131148,
+      "amount": 2754108
+    },
+    {
+      "line_no": 12,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 34,
+      "rate": 210766,
+      "amount": 7166044
+    },
+    {
+      "line_no": 13,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 4,
+      "rate": 95981,
+      "amount": 383924
+    },
+    {
+      "line_no": 14,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 40,
+      "rate": 12039,
+      "amount": 481560
+    },
+    {
+      "line_no": 15,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 36,
+      "rate": 132390,
+      "amount": 4766040
+    },
+    {
+      "line_no": 16,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 20,
+      "rate": 68368,
+      "amount": 1367360
+    },
+    {
+      "line_no": 17,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 19,
+      "rate": 244576,
+      "amount": 4646944
+    },
+    {
+      "line_no": 18,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 39,
+      "rate": 85735,
+      "amount": 3343665
+    },
+    {
+      "line_no": 19,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 35,
+      "rate": 173113,
+      "amount": 6058955
+    },
+    {
+      "line_no": 20,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 24,
+      "rate": 164544,
+      "amount": 3949056
+    }
+  ]
+}

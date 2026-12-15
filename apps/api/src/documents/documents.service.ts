@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import {
-  allRefs, bankStatement, correctedValue, DEFAULT_CHECK_SETTINGS, documentFromStored, loadOtherStatements, getValue,
+  allRefs, correctedValue, definitionOf, DEFAULT_CHECK_SETTINGS, documentFromStored, loadOtherStatements, getValue,
   modelFromStored, recheck, suggestRepairs, type DocumentModel, type RepairSuggestion, type Element, type ExtractedDocument, type StoredPage, type StoredValue,
 } from "@verixel/core";
 import type { PoolClient } from "pg";
@@ -9,10 +9,12 @@ import { Db } from "../db/db";
 import { Storage } from "../storage/storage";
 import type { User } from "../auth/auth.service";
 
-const def = bankStatement;
+/** A document's type: set by the worker from the layout profile that read it; statements before that. */
+export const defOf = (doc: { document_type?: string | null }) => definitionOf(doc.document_type ?? "bank_statement");
 
 export interface DocRow {
   id: string;
+  document_type: string | null;
   status: string;
   file_id: string;
   kind: DocumentModel["kind"];
@@ -44,8 +46,9 @@ export class DocumentsService {
     const run = client ? client.query.bind(client) : this.db.pool.query.bind(this.db.pool);
     const { rows: [doc] } = await run(
       `select d.*, f.original_name, f.kind, f.sha256, f.storage_key, f.mime_type,
-              p.profile->>'id' as profile, p.state as profile_state
+              p.profile->>'id' as profile, p.state as profile_state, t.name as document_type
        from documents d join files f on f.id = d.file_id left join layout_profiles p on p.id = d.matched_profile_id
+       left join document_types t on t.id = d.document_type_id
        where d.id = $1`, [id]);
     if (!doc) throw new NotFoundException("document not found");
     return doc as DocRow;
@@ -86,6 +89,7 @@ export class DocumentsService {
 
   async view(id: string) {
     const doc = await this.loadDoc(id);
+    const def = defOf(doc);
     const values = await this.loadValues(id);
     const model = await this.loadModel(doc);
     const elements = new Map<string, { el: Element; page: number }>();
@@ -122,7 +126,10 @@ export class DocumentsService {
     return {
       repairs,
       document,
-      definition: { name: def.name, version: def.version, fields: Object.keys(def.fields), columns: Object.keys(def.table?.columns ?? {}) },
+      definition: {
+        name: def.name, version: def.version, fields: Object.keys(def.fields), columns: Object.keys(def.table?.columns ?? {}),
+        types: Object.fromEntries([...Object.entries(def.fields), ...Object.entries(def.table?.columns ?? {})].map(([k, v]) => [k, v.type])),
+      },
       pages: model.pages.map((p) => ({ number: p.number, width: p.width, height: p.height, text_layer: p.text_layer })),
       fields, rows: rows.map((r) => r ?? {}), problems, corrections, approval: approval ?? null,
     };
@@ -130,12 +137,14 @@ export class DocumentsService {
 
   async file(id: string) {
     const doc = await this.loadDoc(id);
+    const def = defOf(doc);
     return { bytes: await this.storage.get(doc.storage_key), name: doc.original_name, mime: doc.mime_type ?? "application/octet-stream" };
   }
 
   /** The page words, for sheets (no page image) and for drawing on the page. */
   async elements(id: string, page: number) {
     const doc = await this.loadDoc(id);
+    const def = defOf(doc);
     return this.db.query(
       `select e.id, e.kind, e.text, e.x0, e.y0, e.x1, e.y1, e.row_index as row, e.col_index as col
        from elements e join pages p on p.id = e.page_id
@@ -146,12 +155,15 @@ export class DocumentsService {
 
   /** Rebuild the document from its latest values, run every check, store statuses and results. */
   private async recheckAndStore(client: PoolClient, doc: DocRow, model: DocumentModel) {
+    const def = defOf(doc);
     const values = await this.loadValues(doc.id, client);
     const extracted = documentFromStored(def, values, this.profileState(doc));
     const before = new Map(values.map((v) => [v.value_ref, v.status]));
     const tolerance = await this.setting("checks.money_tolerance_paise", DEFAULT_CHECK_SETTINGS.tolerancePaise);
     const account = extracted.fields.account_number?.value;
-    const others = await loadOtherStatements((sql, params) => this.db.query(sql, params), def, doc.id, typeof account === "string" ? account : null);
+    const others = def.pattern === "ledger"
+      ? await loadOtherStatements((sql, params) => this.db.query(sql, params), def, doc.id, typeof account === "string" ? account : null)
+      : [];
     const r = recheck(extracted, def, model, { tolerancePaise: tolerance }, others);
     const changed: { ref: string; from: string; to: string }[] = [];
     for (const v of values) {
@@ -204,6 +216,7 @@ export class DocumentsService {
   }
 
   private async currentRepairs(doc: DocRow, values: ValueRow[], model: DocumentModel) {
+    const def = defOf(doc);
     const extracted = documentFromStored(def, values, this.profileState(doc));
     const tolerance = await this.setting("checks.money_tolerance_paise", DEFAULT_CHECK_SETTINGS.tolerancePaise);
     return suggestRepairs(extracted, def, { model, settings: { tolerancePaise: tolerance } });
@@ -234,6 +247,7 @@ export class DocumentsService {
 
   async decideRepair(id: string, repairId: string, user: User, accept: boolean) {
     const doc = await this.loadDoc(id);
+    const def = defOf(doc);
     if (doc.status !== "in_review") throw new ConflictException(`a ${doc.status} document cannot be changed`);
     const [row] = await this.db.query<{ signature: string; state: string; read_no: number }>(
       "select signature, state, read_no from repair_suggestions where id = $1 and document_id = $2", [repairId, id]);
@@ -302,6 +316,7 @@ export class DocumentsService {
   async correct(id: string, user: User, input: { value_ref?: string; raw?: string; not_on_page?: boolean; reason?: string }) {
     if (!input.value_ref || input.raw === undefined) throw new UnprocessableEntityException("value_ref and raw are required");
     const doc = await this.loadDoc(id);
+    const def = defOf(doc);
     if (doc.status === "approved") throw new ConflictException("approved documents are locked");
     const model = await this.loadModel(doc);
     const values = await this.loadValues(id);
@@ -334,6 +349,7 @@ export class DocumentsService {
 
   /** A row cell that is empty is still a value a reviewer may fill in. */
   private isKnownRef(ref: string, doc: ExtractedDocument) {
+    const def = definitionOf(doc.documentType);
     const [kind, a, b] = ref.split(":");
     if (kind === "field") return a! in def.fields;
     return kind === "row" && Number(a) < doc.rows.length && !!def.table?.columns[b!];
@@ -343,6 +359,7 @@ export class DocumentsService {
 
   async approve(id: string, user: User, accepted: { value_ref: string; reason: string }[] = []) {
     const doc = await this.loadDoc(id);
+    const def = defOf(doc);
     if (doc.status === "approved") throw new ConflictException("already approved");
     if (doc.status !== "in_review") throw new ConflictException(`a ${doc.status} document cannot be approved`);
     const model = await this.loadModel(doc);
@@ -379,6 +396,7 @@ export class DocumentsService {
 
   async exportData(id: string) {
     const doc = await this.loadDoc(id);
+    const def = defOf(doc);
     if (doc.status !== "approved") throw new ConflictException("export is released when the document is approved");
     const values = await this.loadValues(id);
     const extracted = documentFromStored(def, values, this.profileState(doc));

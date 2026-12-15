@@ -5,9 +5,13 @@ same way.
 Engines:
   rapidocr  PaddleOCR's PP-OCR models on ONNX Runtime, on the CPU, on this machine (default).
             Free (Apache 2.0); nothing leaves the server.
+  paddleocr PaddleOCR itself (PaddlePaddle), on this machine's CPU or GPU (6.3). Not installed by
+            default: `pip install paddlepaddle paddleocr`; it fetches its models on first use, so
+            fetch them when the image is built. Gives lines; words are cut from them by character.
   off       No OCR: picture pages are scored by the quality gate and declined.
 
-Chosen with OCR_ENGINE. Hosted engines plug in here behind the same function.
+Chosen with OCR_ENGINE, or per request (the `ocr_engine` form field, from the worker's `ocr.engine`
+setting), so engines can be compared on the test set without restarting anything.
 
 Second reading (4.4): every word OCR found is read again from its own crop by a different
 recognition model (OCR_SECOND_ENGINE, default `rapidocr-en-v5`: PP-OCRv5's English model; the first
@@ -21,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+from contextvars import ContextVar
 import urllib.request
 from functools import lru_cache
 from pathlib import Path
@@ -33,8 +38,64 @@ OCR_DPI = 200
 MIN_WORD_SCORE = 0.5
 
 
+ENGINES = ("rapidocr", "paddleocr", "off")
+_engine_override: ContextVar[str | None] = ContextVar("ocr_engine", default=None)
+
+
 def engine_name() -> str:
-    return os.environ.get("OCR_ENGINE", "rapidocr").strip().lower() or "rapidocr"
+    return _engine_override.get() or os.environ.get("OCR_ENGINE", "rapidocr").strip().lower() or "rapidocr"
+
+
+def use_engine(name: str | None):
+    """Use this engine for the current request; returns a token for `_engine_override.reset`."""
+    if name is not None and name not in ENGINES:
+        raise ValueError(f"unknown OCR engine {name!r} (one of {', '.join(ENGINES)})")
+    return _engine_override.set(name)
+
+
+def paddle_status() -> str:
+    """'ready', or why PaddleOCR cannot run."""
+    try:
+        import paddleocr  # noqa: F401
+    except ImportError:
+        return "PaddleOCR is not installed (pip install paddlepaddle paddleocr)"
+    return "ready"
+
+
+@lru_cache(maxsize=1)
+def _paddle():
+    from paddleocr import PaddleOCR
+
+    logging.getLogger("ppocr").setLevel(logging.WARNING)
+    return PaddleOCR(use_doc_orientation_classify=False, use_doc_unwarping=False, use_textline_orientation=False, lang="en")
+
+
+def _paddle_words(img: Image.Image) -> list[dict]:
+    import numpy as np
+
+    words: list[dict] = []
+    for res in _paddle().predict(np.array(img.convert("RGB"))):
+        for text, score, box in zip(res["rec_texts"], res["rec_scores"], res["rec_boxes"]):
+            if float(score) < MIN_WORD_SCORE:
+                continue
+            words.extend(split_line(str(text), [float(v) for v in box], float(score)))
+    return words
+
+
+def split_line(text: str, box: list[float], score: float) -> list[dict]:
+    """A recognised line → words, each given the share of the line's width its characters take."""
+    text = text.strip()
+    if not text:
+        return []
+    x0, top, x1, bottom = box
+    per_char = (x1 - x0) / max(len(text), 1)
+    out, pos = [], 0
+    for part in text.split(" "):
+        if part:
+            out.append({"text": part, "x0": x0 + pos * per_char, "top": top, "x1": x0 + (pos + len(part)) * per_char,
+                        "bottom": bottom, "score": round(score, 3)})
+        pos += len(part) + 1
+    return out
 
 
 @lru_cache(maxsize=1)
@@ -59,6 +120,11 @@ def ocr_words(img: Image.Image) -> list[dict] | None:
     name = engine_name()
     if name == "off":
         return None
+    if name == "paddleocr":
+        status = paddle_status()
+        if status != "ready":
+            raise RuntimeError(status)
+        return _paddle_words(img)
     if name != "rapidocr":
         raise ValueError(f"unknown OCR_ENGINE {name!r}")
     out = _rapidocr()(img.convert("RGB"), return_word_box=True)
@@ -80,7 +146,8 @@ def ocr_words(img: Image.Image) -> list[dict] | None:
 
 
 def recognize(img: Image.Image) -> tuple[str, float] | None:
-    """Recognition only, on a crop that holds one word or line. None when OCR is off."""
+    """Recognition only, on a crop that holds one word or line. None when OCR is off. RapidOCR's
+    recogniser whatever the page engine: it is always installed and fast on small crops."""
     if engine_name() == "off":
         return None
     out = _recognizer()(img.convert("RGB"), use_det=False, use_cls=False, use_rec=True)

@@ -50,10 +50,21 @@ function norm(v: Plain | undefined): string {
   return typeof v === "number" ? String(v) : v.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-const rowKey = (r: Record<string, Plain | undefined>) =>
-  ["date", "debit", "credit", "balance"].map((c) => norm(r[c])).join("|");
+/**
+ * The columns rows are aligned on: those the known answers hold as numbers or dates (a statement's
+ * date and amounts, an invoice's line number and amounts). Text columns are left out, since a
+ * misread narration should not unpair its row. Works for any document type.
+ */
+function keyColumns(expected: KnownAnswer["rows"]): string[] {
+  const cols = new Set<string>();
+  for (const r of expected) for (const [k, v] of Object.entries(r)) {
+    if (typeof v === "number" || (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v))) cols.add(k);
+  }
+  return [...cols].sort();
+}
+const rowKey = (cols: string[]) => (r: Record<string, Plain | undefined>) => cols.map((c) => norm(r[c])).join("|");
 
-/** Align rows by longest common subsequence on (date, debit, credit, balance). */
+/** Align rows by longest common subsequence on their key columns. */
 function alignRows(expected: string[], actual: string[]): Array<[number, number]> {
   const n = expected.length, m = actual.length;
   const dp = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
@@ -75,8 +86,9 @@ function alignRows(expected: string[], actual: string[]): Array<[number, number]
  * misread amount is scored as one wrong value rather than a missing row plus an invented one.
  */
 function pairRows(expected: KnownAnswer["rows"], actual: ExtractionOutput["rows"]): Array<[number, number]> {
-  const exp = expected.map(rowKey);
-  const act = actual.map((r) => rowKey(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.value]))));
+  const key = rowKey(keyColumns(expected));
+  const exp = expected.map(key);
+  const act = actual.map((r) => key(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.value]))));
   const anchors = alignRows(exp, act);
   const pairs: Array<[number, number]> = [];
   let pi = 0, pj = 0;

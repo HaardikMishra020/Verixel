@@ -1,0 +1,111 @@
+{
+  "id": "invoice-10-11",
+  "file": "invoice-10-11.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0110",
+    "invoice_date": "2024-05-06",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27CWZPW8608E1ZJ",
+    "buyer_name": "Acme Builders LLP",
+    "buyer_gstin": "07URYPI1119G1Z4",
+    "place_of_supply": "Delhi",
+    "taxable_value": 19343050,
+    "cgst": null,
+    "sgst": null,
+    "igst": 3481749,
+    "total": 22824799
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 40,
+      "rate": 8087,
+      "amount": 323480
+    },
+    {
+      "line_no": 2,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 33,
+      "rate": 177789,
+      "amount": 5867037
+    },
+    {
+      "line_no": 3,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 6,
+      "rate": 230977,
+      "amount": 1385862
+    },
+    {
+      "line_no": 4,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 12,
+      "rate": 174082,
+      "amount": 2088984
+    },
+    {
+      "line_no": 5,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 29,
+      "rate": 23653,
+      "amount": 685937
+    },
+    {
+      "line_no": 6,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 7,
+      "rate": 22350,
+      "amount": 156450
+    },
+    {
+      "line_no": 7,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 2,
+      "rate": 32572,
+      "amount": 65144
+    },
+    {
+      "line_no": 8,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 19,
+      "rate": 246515,
+      "amount": 4683785
+    },
+    {
+      "line_no": 9,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 1,
+      "rate": 189771,
+      "amount": 189771
+    },
+    {
+      "line_no": 10,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 20,
+      "rate": 117361,
+      "amount": 2347220
+    },
+    {
+      "line_no": 11,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 28,
+      "rate": 55335,
+      "amount": 1549380
+    }
+  ]
+}

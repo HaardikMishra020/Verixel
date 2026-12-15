@@ -1,0 +1,167 @@
+{
+  "id": "invoice-17-18",
+  "file": "invoice-17-18.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0117",
+    "invoice_date": "2024-05-01",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27CHXPB7316V1Z7",
+    "buyer_name": "Northwind Interiors",
+    "buyer_gstin": "29XGMPS2856P1ZN",
+    "place_of_supply": "Karnataka",
+    "taxable_value": 52279510,
+    "cgst": null,
+    "sgst": null,
+    "igst": 9410312,
+    "total": 61689822
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 32,
+      "rate": 157804,
+      "amount": 5049728
+    },
+    {
+      "line_no": 2,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 30,
+      "rate": 183991,
+      "amount": 5519730
+    },
+    {
+      "line_no": 3,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 6,
+      "rate": 248005,
+      "amount": 1488030
+    },
+    {
+      "line_no": 4,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 8,
+      "rate": 47417,
+      "amount": 379336
+    },
+    {
+      "line_no": 5,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 12,
+      "rate": 140431,
+      "amount": 1685172
+    },
+    {
+      "line_no": 6,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 3,
+      "rate": 96699,
+      "amount": 290097
+    },
+    {
+      "line_no": 7,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 27,
+      "rate": 219545,
+      "amount": 5927715
+    },
+    {
+      "line_no": 8,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 19,
+      "rate": 146771,
+      "amount": 2788649
+    },
+    {
+      "line_no": 9,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 31,
+      "rate": 131272,
+      "amount": 4069432
+    },
+    {
+      "line_no": 10,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 31,
+      "rate": 58722,
+      "amount": 1820382
+    },
+    {
+      "line_no": 11,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 40,
+      "rate": 142079,
+      "amount": 5683160
+    },
+    {
+      "line_no": 12,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 33,
+      "rate": 218747,
+      "amount": 7218651
+    },
+    {
+      "line_no": 13,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 9,
+      "rate": 203173,
+      "amount": 1828557
+    },
+    {
+      "line_no": 14,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 11,
+      "rate": 166738,
+      "amount": 1834118
+    },
+    {
+      "line_no": 15,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 12,
+      "rate": 157770,
+      "amount": 1893240
+    },
+    {
+      "line_no": 16,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 37,
+      "rate": 52112,
+      "amount": 1928144
+    },
+    {
+      "line_no": 17,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 17,
+      "rate": 160491,
+      "amount": 2728347
+    },
+    {
+      "line_no": 18,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 38,
+      "rate": 3869,
+      "amount": 147022
+    }
+  ]
+}

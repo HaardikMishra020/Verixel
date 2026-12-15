@@ -4,6 +4,8 @@ import { linesOf, type DocumentModel, type Line, type Token } from "../model.js"
 import { parseDate } from "../types/date.js";
 import { readTyped } from "../types/read.js";
 import type { LayoutProfile } from "./schema.js";
+import { foldLabel, normLabel } from "./text.js";
+import { patternOf } from "../patterns/index.js";
 
 /** An amount as printed in a money column: 1,23,456.78 or 2,416.00 (optionally signed or Dr/Cr-suffixed). */
 const AMOUNT = /^[-+(]?\d{1,3}(?:,\d{2,3})*\.\d{2}\)?(?:\s*(?:Dr|Cr|DR|CR))?$/;
@@ -25,18 +27,16 @@ export interface ProfileReadResult {
 
 // ── Label matching ──────────────────────────────────────────────────────────
 
-export function normLabel(s: string): string {
-  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
+export { normLabel } from "./text.js";
 
 /** Find a (possibly multi-word) label as a run of whole tokens. Returns the token span. */
 export function findLabel(tokens: Token[], label: string, from = 0): [number, number] | null {
-  const target = normLabel(label);
+  const target = foldLabel(label);
   if (!target) return null;
   for (let i = from; i < tokens.length; i++) {
     let acc = "";
     for (let j = i; j < tokens.length; j++) {
-      acc = normLabel(`${acc} ${tokens[j]!.text}`);
+      acc = foldLabel(`${acc} ${tokens[j]!.text}`);
       if (acc === target) return [i, j];
       if (!acc || !target.startsWith(acc)) break;
     }
@@ -237,6 +237,13 @@ export function fingerprintHeader(issuer: string, hit: HeaderHit, pageWidth?: nu
 
 // ── Reading ─────────────────────────────────────────────────────────────────
 
+/** Whether a row-start cell begins a row: a date, a number (a serial), or any text. */
+function startsRow(type: ValueType, raw: string): boolean {
+  if (type === "date") return parseDate(raw).ok;
+  if (type === "number") return /^\d+\.?$/.test(raw.trim());
+  return raw.trim().length > 0;
+}
+
 function matches(re: string | undefined, text: string): boolean {
   return !!re && new RegExp(re, "i").test(text);
 }
@@ -285,11 +292,12 @@ export function readWithProfile(model: DocumentModel, profile: LayoutProfile, de
     if (t.end.some((m) => matches(m.lineMatches, line.text))) { inTable = false; continue; }
 
     const cells = assign(line, columns, def);
-    const narration = joined(cells.get("narration")).raw;
+    const narration = joined(cells.get(t.continuationColumn)).raw;
     if (t.skip.some((m) => matches(m.lineMatches, line.text) || matches(m.narrationMatches, narration))) continue;
 
+    // A new row starts when the row-start column reads as its type (a date, a serial number).
     const startRaw = joined(cells.get(t.rowStartColumn)).raw;
-    if (startRaw && parseDate(startRaw).ok) {
+    if (startRaw && startsRow(columnType(t.rowStartColumn, def), startRaw)) {
       drafts.push({ page: line.page, cells });
       rowsOnThisPage++;
       continue;
@@ -309,7 +317,7 @@ export function readWithProfile(model: DocumentModel, profile: LayoutProfile, de
     // On a carried-over page, text above the first row is page furniture, not a continuation.
     if (t.continuation === "append_narration" && current && (rowsOnThisPage > 0 || current.page === line.page)) {
       for (const [name, toks] of cells) {
-        if (name === "narration") current.cells.set(name, [...(current.cells.get(name) ?? []), ...toks]);
+        if (name === t.continuationColumn) current.cells.set(name, [...(current.cells.get(name) ?? []), ...toks]);
         else if (!current.cells.get(name)?.length) current.cells.set(name, toks);
         else notes.push(`line ${line.id}: ${name} text ignored on a continuation line`);
       }
@@ -319,37 +327,13 @@ export function readWithProfile(model: DocumentModel, profile: LayoutProfile, de
   }
   if (!fingerprint) notes.push("no table header found for this profile");
 
-  // Typed rows
+  // Typed rows: the pattern decides how cells become values (ledger: debit and credit styles).
+  const pattern = patternOf(def.pattern);
   const rows: Row[] = drafts.map((d) => {
-    const row: Row = {};
-    for (const [name, col] of Object.entries(def.table?.columns ?? {})) {
-      if (name === "debit" || name === "credit") continue;
-      row[name] = typedValue(col.type, d.cells.get(name), d.page, {});
-    }
-    const a = t.amounts;
-    if (a.style === "separate_columns") {
-      row.debit = typedValue("money", d.cells.get("debit"), d.page, { absolute: true });
-      row.credit = typedValue("money", d.cells.get("credit"), d.page, { absolute: true });
-    } else {
-      const amount = typedValue("money", d.cells.get(a.column), d.page);
-      const empty: ExtractedValue = { value: null, grounding: [], page: d.page };
-      let isDebit: boolean | null = null;
-      if (a.style === "single_column_signed") {
-        isDebit = typeof amount.value === "number" ? amount.value < 0 : null;
-      } else {
-        const typeText = normLabel(joined(d.cells.get(a.typeColumn)).raw).toUpperCase();
-        if (a.debitValues.map((x) => x.toUpperCase()).includes(typeText)) isDebit = true;
-        else if (a.creditValues.map((x) => x.toUpperCase()).includes(typeText)) isDebit = false;
-      }
-      const abs = typeof amount.value === "number" ? { ...amount, value: Math.abs(amount.value) } : amount;
-      if (isDebit === null) {
-        row.debit = { ...abs, flags: [...(abs.flags ?? []), "unreadable"] };
-        row.credit = empty;
-      } else {
-        row.debit = isDebit ? abs : empty;
-        row.credit = isDebit ? empty : abs;
-      }
-    }
+    const typed = (type: ValueType, tokens: Token[] | undefined, opts: { absolute?: boolean } = {}) => typedValue(type, tokens, d.page, opts);
+    const row: Row = pattern.typeRow
+      ? pattern.typeRow({ cell: (n) => d.cells.get(n), typed, profile, def, page: d.page })
+      : Object.fromEntries(Object.entries(def.table?.columns ?? {}).map(([name, col]) => [name, typed(col.type, d.cells.get(name))]));
     for (const [name, v] of Object.entries(row)) {
       if (v.flags?.includes("unreadable")) notes.push(`page ${d.page}: ${name} "${v.raw}" could not be read`);
     }

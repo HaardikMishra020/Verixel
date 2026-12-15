@@ -38,4 +38,3 @@ export const bankStatement = defineDocumentType({
   export: ["xlsx", "csv"],
 });
 
-export const DEFINITIONS = { bank_statement: bankStatement } as const;

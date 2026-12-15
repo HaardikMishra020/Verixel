@@ -1,0 +1,191 @@
+{
+  "id": "invoice-20-21",
+  "file": "invoice-20-21.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0120",
+    "invoice_date": "2024-05-11",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27YXIPI1620Z1Z1",
+    "buyer_name": "Blue Lotus Facilities",
+    "buyer_gstin": "33YVHPW3601X1Z2",
+    "place_of_supply": "Tamil Nadu",
+    "taxable_value": 73192908,
+    "cgst": null,
+    "sgst": null,
+    "igst": 13174723,
+    "total": 86367631
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 11,
+      "rate": 186255,
+      "amount": 2048805
+    },
+    {
+      "line_no": 2,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 40,
+      "rate": 222364,
+      "amount": 8894560
+    },
+    {
+      "line_no": 3,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 35,
+      "rate": 148161,
+      "amount": 5185635
+    },
+    {
+      "line_no": 4,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 13,
+      "rate": 100274,
+      "amount": 1303562
+    },
+    {
+      "line_no": 5,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 40,
+      "rate": 11907,
+      "amount": 476280
+    },
+    {
+      "line_no": 6,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 12,
+      "rate": 199991,
+      "amount": 2399892
+    },
+    {
+      "line_no": 7,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 4,
+      "rate": 156819,
+      "amount": 627276
+    },
+    {
+      "line_no": 8,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 31,
+      "rate": 246881,
+      "amount": 7653311
+    },
+    {
+      "line_no": 9,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 32,
+      "rate": 106201,
+      "amount": 3398432
+    },
+    {
+      "line_no": 10,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 7,
+      "rate": 212163,
+      "amount": 1485141
+    },
+    {
+      "line_no": 11,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 11,
+      "rate": 250683,
+      "amount": 2757513
+    },
+    {
+      "line_no": 12,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 35,
+      "rate": 206776,
+      "amount": 7237160
+    },
+    {
+      "line_no": 13,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 21,
+      "rate": 42385,
+      "amount": 890085
+    },
+    {
+      "line_no": 14,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 34,
+      "rate": 59690,
+      "amount": 2029460
+    },
+    {
+      "line_no": 15,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 9,
+      "rate": 119700,
+      "amount": 1077300
+    },
+    {
+      "line_no": 16,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 32,
+      "rate": 201496,
+      "amount": 6447872
+    },
+    {
+      "line_no": 17,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 40,
+      "rate": 161619,
+      "amount": 6464760
+    },
+    {
+      "line_no": 18,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 39,
+      "rate": 126668,
+      "amount": 4940052
+    },
+    {
+      "line_no": 19,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 37,
+      "rate": 131114,
+      "amount": 4851218
+    },
+    {
+      "line_no": 20,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 12,
+      "rate": 61672,
+      "amount": 740064
+    },
+    {
+      "line_no": 21,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 15,
+      "rate": 152302,
+      "amount": 2284530
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "synthetic-traders-invoice-v1",
+  "documentType": "gst_invoice",
+  "issuer": "Synthetic Traders",
+  "layoutVersion": 1,
+  "state": "trusted",
+  "source": "hand-written",
+  "identify": {
+    "anyText": [
+      "Synthetic Traders Pvt Ltd"
+    ]
+  },
+  "header": {
+    "invoice_number": {
+      "labels": [
+        "Invoice No"
+      ],
+      "occurrence": "first"
+    },
+    "invoice_date": {
+      "labels": [
+        "Invoice Date"
+      ],
+      "occurrence": "first"
+    },
+    "seller_name": {
+      "labels": [
+        "From"
+      ],
+      "occurrence": "first"
+    },
+    "seller_gstin": {
+      "labels": [
+        "GSTIN"
+      ],
+      "occurrence": "first"
+    },
+    "buyer_name": {
+      "labels": [
+        "Bill To"
+      ],
+      "occurrence": "first"
+    },
+    "buyer_gstin": {
+      "labels": [
+        "GSTIN"
+      ],
+      "occurrence": "last"
+    },
+    "place_of_supply": {
+      "labels": [
+        "Place of Supply"
+      ],
+      "occurrence": "first"
+    },
+    "taxable_value": {
+      "labels": [
+        "Taxable Value"
+      ],
+      "occurrence": "first"
+    },
+    "cgst": {
+      "labels": [
+        "CGST @ 9%"
+      ],
+      "occurrence": "first"
+    },
+    "sgst": {
+      "labels": [
+        "SGST @ 9%"
+      ],
+      "occurrence": "first"
+    },
+    "igst": {
+      "labels": [
+        "IGST @ 18%"
+      ],
+      "occurrence": "first"
+    },
+    "total": {
+      "labels": [
+        "Invoice Total"
+      ],
+      "occurrence": "first"
+    }
+  },
+  "table": {
+    "columns": {
+      "line_no": {
+        "labels": [
+          "Sl"
+        ]
+      },
+      "description": {
+        "labels": [
+          "Description"
+        ]
+      },
+      "hsn": {
+        "labels": [
+          "HSN"
+        ]
+      },
+      "quantity": {
+        "labels": [
+          "Qty"
+        ]
+      },
+      "rate": {
+        "labels": [
+          "Rate"
+        ]
+      },
+      "amount": {
+        "labels": [
+          "Amount"
+        ]
+      }
+    },
+    "headerRequires": [
+      "line_no",
+      "description",
+      "amount"
+    ],
+    "amounts": {
+      "style": "separate_columns"
+    },
+    "rowStartColumn": "line_no",
+    "continuation": "append_narration",
+    "continuationColumn": "description",
+    "skip": [],
+    "end": [
+      {
+        "lineMatches": "^Taxable Value"
+      }
+    ]
+  }
+}

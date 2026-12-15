@@ -1,0 +1,87 @@
+{
+  "id": "invoice-7-8",
+  "file": "invoice-7-8.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0107",
+    "invoice_date": "2024-05-23",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27GGPPP5304A1ZE",
+    "buyer_name": "Blue Lotus Facilities",
+    "buyer_gstin": "33TCDPE9375Z1Z1",
+    "place_of_supply": "Tamil Nadu",
+    "taxable_value": 20485894,
+    "cgst": null,
+    "sgst": null,
+    "igst": 3687461,
+    "total": 24173355
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 21,
+      "rate": 229636,
+      "amount": 4822356
+    },
+    {
+      "line_no": 2,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 23,
+      "rate": 139416,
+      "amount": 3206568
+    },
+    {
+      "line_no": 3,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 17,
+      "rate": 80822,
+      "amount": 1373974
+    },
+    {
+      "line_no": 4,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 8,
+      "rate": 121225,
+      "amount": 969800
+    },
+    {
+      "line_no": 5,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 2,
+      "rate": 152176,
+      "amount": 304352
+    },
+    {
+      "line_no": 6,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 37,
+      "rate": 169058,
+      "amount": 6255146
+    },
+    {
+      "line_no": 7,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 25,
+      "rate": 95298,
+      "amount": 2382450
+    },
+    {
+      "line_no": 8,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 8,
+      "rate": 146406,
+      "amount": 1171248
+    }
+  ]
+}

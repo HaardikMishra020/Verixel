@@ -11,6 +11,7 @@
     "dev:web": "pnpm --filter @verixel/web dev",
     "dev:worker": "pnpm --filter @verixel/worker dev",
     "testset:run": "pnpm --filter @verixel/worker testset:run",
-    "smoke": "node scripts/e2e-smoke.mjs"
+    "smoke": "node scripts/e2e-smoke.mjs",
+    "compare": "pnpm --filter @verixel/core compare"
   }
 }

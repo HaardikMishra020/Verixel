@@ -81,7 +81,7 @@ export interface SyntheticStatement {
   known: KnownAnswer;
 }
 
-class PageBuilder {
+export class PageBuilder {
   private words: Element[] = [];
   private lines: { y: number; ids: string[] }[] = [];
   constructor(readonly number: number) {}
@@ -124,7 +124,7 @@ class PageBuilder {
   }
 }
 
-function wrap(s: string, max: number): string[] {
+export function wrap(s: string, max: number): string[] {
   const out: string[] = [];
   let cur = "";
   for (const w of s.split(" ")) {

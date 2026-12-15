@@ -1,33 +1,25 @@
 /**
- * pnpm score [testsetDir]
+ * pnpm score [testsetDir] [--run NAME]
  * Reads known answers from <dir>/known-answers/*.json and Verixel output from <dir>/outputs/*.json
  * (same file name), then prints the measures. A known answer with no output scores as all missing.
  */
-import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { scoreDocument, scoreSet, type ExtractionOutput, type KnownAnswer } from "./scorer.js";
+import { scoreRun } from "./run.js";
+import { scoreSet } from "./scorer.js";
 
-const dir = resolve(process.argv[2] ?? join(import.meta.dirname, "../../../../testset"));
-const knownDir = join(dir, "known-answers");
-const outDir = join(dir, "outputs");
-const files = existsSync(knownDir) ? readdirSync(knownDir).filter((f) => f.endsWith(".json")) : [];
-if (files.length === 0) {
-  console.log(`No known answers in ${knownDir}`);
+const args = process.argv.slice(2);
+const runAt = args.indexOf("--run");
+const run = runAt >= 0 ? args.splice(runAt, 2)[1] : undefined;
+const dir = resolve(args[0] ?? join(import.meta.dirname, "../../../../testset"));
+const scores = scoreRun(dir, run);
+if (scores.length === 0) {
+  console.log(`No known answers in ${join(dir, "known-answers")}`);
   process.exit(0);
 }
 
-const scores = files.map((f) => {
-  const known = JSON.parse(readFileSync(join(knownDir, f), "utf8")) as KnownAnswer;
-  const outPath = join(outDir, f);
-  const out: ExtractionOutput = existsSync(outPath)
-    ? JSON.parse(readFileSync(outPath, "utf8"))
-    : { id: known.id, fields: {}, rows: [] };
-  return scoreDocument(known, out);
-});
-
 const pct = (x: number, digits = 2) => `${(x * 100).toFixed(digits)}%`;
 const set = scoreSet(scores);
-console.log(`Verixel test-set run · ${set.documents} documents · ${dir}\n`);
+console.log(`Verixel test-set run${run ? ` "${run}"` : ""} · ${set.documents} documents · ${dir}\n`);
 console.table({
   "Field accuracy": pct(set.fieldAccuracy),
   "Row recall": pct(set.rowRecall),

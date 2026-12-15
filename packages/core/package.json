@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "score": "tsx src/scoring/cli.ts",
-    "synth": "tsx src/testing/synth-cli.ts"
+    "synth": "tsx src/testing/synth-cli.ts",
+    "compare": "tsx src/scoring/compare-cli.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

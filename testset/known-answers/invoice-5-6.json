@@ -1,0 +1,71 @@
+{
+  "id": "invoice-5-6",
+  "file": "invoice-5-6.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0105",
+    "invoice_date": "2024-05-17",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27SVIPD3102G1ZM",
+    "buyer_name": "Acme Builders LLP",
+    "buyer_gstin": "33SCGPB8878L1ZO",
+    "place_of_supply": "Tamil Nadu",
+    "taxable_value": 11226639,
+    "cgst": null,
+    "sgst": null,
+    "igst": 2020795,
+    "total": 13247434
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 34,
+      "rate": 44003,
+      "amount": 1496102
+    },
+    {
+      "line_no": 2,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 30,
+      "rate": 30501,
+      "amount": 915030
+    },
+    {
+      "line_no": 3,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 11,
+      "rate": 147385,
+      "amount": 1621235
+    },
+    {
+      "line_no": 4,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 32,
+      "rate": 85986,
+      "amount": 2751552
+    },
+    {
+      "line_no": 5,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 24,
+      "rate": 154525,
+      "amount": 3708600
+    },
+    {
+      "line_no": 6,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 4,
+      "rate": 183530,
+      "amount": 734120
+    }
+  ]
+}

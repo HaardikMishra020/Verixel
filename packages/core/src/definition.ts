@@ -5,7 +5,7 @@ import { z } from "zod";
  * and returns it frozen. The engine reads definitions; it never names a document type.
  */
 
-export const VALUE_TYPES = ["string", "text", "money", "date", "ifsc", "pan", "account_number", "number"] as const;
+export const VALUE_TYPES = ["string", "text", "money", "date", "ifsc", "pan", "account_number", "number", "gstin"] as const;
 export type ValueType = (typeof VALUE_TYPES)[number];
 
 export const PATTERNS = ["ledger", "fields", "hierarchy", "clauses"] as const;
@@ -38,6 +38,12 @@ export const structuredRuleSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("exactly_one_of"), columns: z.array(z.string()).min(2) }),
   z.object({ kind: z.literal("at_most_one_of"), columns: z.array(z.string()).min(2) }),
   z.object({ kind: z.literal("column_required"), column: z.string() }),
+  /** Per row: columns[0] × columns[1] = equals (quantity × rate = amount), rounded to the paisa. */
+  z.object({ kind: z.literal("row_product"), columns: z.tuple([z.string(), z.string()]), equals: z.string() }),
+  /** The column summed over all rows equals a field (line amounts add up to the taxable value). */
+  z.object({ kind: z.literal("column_sum_equals_field"), column: z.string(), field: z.string() }),
+  /** Fields that add up to another field; an empty one counts as zero (taxable + taxes = total). */
+  z.object({ kind: z.literal("fields_sum_equals"), fields: z.array(z.string()).min(2), equals: z.string() }),
 ]);
 export type StructuredRule = z.infer<typeof structuredRuleSchema>;
 
@@ -68,15 +74,17 @@ export const definitionSchema = z
       ctx.addIssue({ code: "custom", message: "a ledger definition needs a table" });
     }
     const columns = def.table ? Object.keys(def.table.columns) : [];
+    const fields = Object.keys(def.fields);
     for (const c of def.checks) {
-      if (typeof c === "object" && c.compiled) {
-        const cols = "columns" in c.compiled ? c.compiled.columns : [c.compiled.column];
-        for (const col of cols) {
-          if (!columns.includes(col)) {
-            ctx.addIssue({ code: "custom", message: `rule "${c.rule}" names unknown column "${col}"` });
-          }
-        }
-      }
+      if (typeof c !== "object" || !c.compiled) continue;
+      const r = c.compiled;
+      const cols = r.kind === "row_product" ? [...r.columns, r.equals]
+        : r.kind === "column_sum_equals_field" ? [r.column]
+        : r.kind === "fields_sum_equals" ? []
+        : "columns" in r ? r.columns : [r.column];
+      const flds = r.kind === "column_sum_equals_field" ? [r.field] : r.kind === "fields_sum_equals" ? [...r.fields, r.equals] : [];
+      for (const col of cols) if (!columns.includes(col)) ctx.addIssue({ code: "custom", message: `rule "${c.rule}" names unknown column "${col}"` });
+      for (const f of flds) if (!fields.includes(f)) ctx.addIssue({ code: "custom", message: `rule "${c.rule}" names unknown field "${f}"` });
     }
   });
 

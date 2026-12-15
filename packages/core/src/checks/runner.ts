@@ -1,21 +1,22 @@
 import type { DocumentTypeDefinition } from "../definition.js";
 import { allRefs, getValue, type ExtractedDocument } from "../document.js";
-import { fieldFormats, requiredFields, runStructuredRule } from "./fields.js";
+import { fieldChecksums, fieldFormats, requiredFields, runStructuredRule } from "./fields.js";
 import { groundingCheck } from "./grounding.js";
-import { crossStatementChecks, type StatementFacts } from "./cross.js";
+import type { StatementFacts } from "./cross.js";
 import type { DocumentModel } from "../model.js";
-import { LEDGER_CHECKS } from "./ledger.js";
+import { PATTERN_MODULES } from "../patterns/index.js";
 import { DEFAULT_CHECK_SETTINGS, type CheckFn, type CheckResult, type CheckSettings } from "./types.js";
 
 /** Generic checks registry, by id. A new pattern adds its checks here; a new document type never does. */
 export const CHECK_REGISTRY: Record<string, CheckFn> = {
-  ...LEDGER_CHECKS,
+  ...Object.assign({}, ...Object.values(PATTERN_MODULES).map((p) => p!.checks)),
   "fields.required": requiredFields,
   "fields.formats": fieldFormats,
+  "fields.checksums": fieldChecksums,
 };
 
 /** Checks every definition gets, whether listed or not. */
-const ALWAYS = ["fields.required", "fields.formats"];
+const ALWAYS = ["fields.required", "fields.formats", "fields.checksums"];
 
 export function runChecks(
   doc: ExtractedDocument,
@@ -24,8 +25,9 @@ export function runChecks(
   context: { model?: DocumentModel; others?: StatementFacts[] } = {},
 ): CheckResult[] {
   const results: CheckResult[] = [];
-  // Other statements of the same account, when the caller has them (ledger pattern only).
-  if (context.others?.length && def.pattern === "ledger") results.push(...crossStatementChecks(doc, context.others, settings));
+  // Other documents of the same kind, when the caller has them and the pattern checks across documents.
+  const cross = PATTERN_MODULES[def.pattern]?.crossDocument;
+  if (context.others?.length && cross) results.push(...cross(doc, context.others, settings));
   // Grounding runs whenever the page is at hand: values must read verbatim from their elements.
   if (context.model) results.push(...groundingCheck(context.model)(doc, def, settings));
   const listed = def.checks.filter((c): c is string => typeof c === "string");

@@ -1,0 +1,39 @@
+{
+  "id": "invoice-1-2",
+  "file": "invoice-1-2.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0101",
+    "invoice_date": "2024-05-04",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27OAUPD7697S1ZW",
+    "buyer_name": "Acme Builders LLP",
+    "buyer_gstin": "29RANPW7886J1ZW",
+    "place_of_supply": "Karnataka",
+    "taxable_value": 3988205,
+    "cgst": null,
+    "sgst": null,
+    "igst": 717877,
+    "total": 4706082
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 22,
+      "rate": 172736,
+      "amount": 3800192
+    },
+    {
+      "line_no": 2,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 3,
+      "rate": 62671,
+      "amount": 188013
+    }
+  ]
+}

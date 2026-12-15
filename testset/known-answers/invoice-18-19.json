@@ -1,0 +1,175 @@
+{
+  "id": "invoice-18-19",
+  "file": "invoice-18-19.pdf",
+  "issuer": "Synthetic Traders",
+  "fileKind": "pdf_text",
+  "documentType": "gst_invoice",
+  "fields": {
+    "invoice_number": "ST/24-25/0118",
+    "invoice_date": "2024-05-05",
+    "seller_name": "Synthetic Traders Pvt Ltd",
+    "seller_gstin": "27JNBPV8418F1ZH",
+    "buyer_name": "Blue Lotus Facilities",
+    "buyer_gstin": "29XUKPT3104J1ZO",
+    "place_of_supply": "Karnataka",
+    "taxable_value": 57354385,
+    "cgst": null,
+    "sgst": null,
+    "igst": 10323789,
+    "total": 67678174
+  },
+  "rows": [
+    {
+      "line_no": 1,
+      "description": "Annual maintenance service for electrical fittings",
+      "hsn": "9987",
+      "quantity": 25,
+      "rate": 250621,
+      "amount": 6265525
+    },
+    {
+      "line_no": 2,
+      "description": "Copper wire 2.5 sq mm, 90 m coil",
+      "hsn": "8544",
+      "quantity": 6,
+      "rate": 113449,
+      "amount": 680694
+    },
+    {
+      "line_no": 3,
+      "description": "LED panel light 18 W, cool white, recessed",
+      "hsn": "9405",
+      "quantity": 29,
+      "rate": 214724,
+      "amount": 6226996
+    },
+    {
+      "line_no": 4,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 37,
+      "rate": 65036,
+      "amount": 2406332
+    },
+    {
+      "line_no": 5,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 21,
+      "rate": 14256,
+      "amount": 299376
+    },
+    {
+      "line_no": 6,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 19,
+      "rate": 214463,
+      "amount": 4074797
+    },
+    {
+      "line_no": 7,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 19,
+      "rate": 31970,
+      "amount": 607430
+    },
+    {
+      "line_no": 8,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 36,
+      "rate": 96808,
+      "amount": 3485088
+    },
+    {
+      "line_no": 9,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 18,
+      "rate": 122915,
+      "amount": 2212470
+    },
+    {
+      "line_no": 10,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 10,
+      "rate": 193203,
+      "amount": 1932030
+    },
+    {
+      "line_no": 11,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 31,
+      "rate": 11614,
+      "amount": 360034
+    },
+    {
+      "line_no": 12,
+      "description": "Distribution board 8 way",
+      "hsn": "8537",
+      "quantity": 34,
+      "rate": 214756,
+      "amount": 7301704
+    },
+    {
+      "line_no": 13,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 26,
+      "rate": 149577,
+      "amount": 3889002
+    },
+    {
+      "line_no": 14,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 5,
+      "rate": 214389,
+      "amount": 1071945
+    },
+    {
+      "line_no": 15,
+      "description": "PVC conduit pipe 25 mm",
+      "hsn": "3917",
+      "quantity": 24,
+      "rate": 145080,
+      "amount": 3481920
+    },
+    {
+      "line_no": 16,
+      "description": "Cable ties, nylon, pack of 100",
+      "hsn": "3926",
+      "quantity": 8,
+      "rate": 185240,
+      "amount": 1481920
+    },
+    {
+      "line_no": 17,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 38,
+      "rate": 77534,
+      "amount": 2946292
+    },
+    {
+      "line_no": 18,
+      "description": "Steel brackets, galvanised, 40 mm",
+      "hsn": "7326",
+      "quantity": 39,
+      "rate": 44802,
+      "amount": 1747278
+    },
+    {
+      "line_no": 19,
+      "description": "Modular switch 6 A",
+      "hsn": "8536",
+      "quantity": 32,
+      "rate": 215111,
+      "amount": 6883552
+    }
+  ]
+}

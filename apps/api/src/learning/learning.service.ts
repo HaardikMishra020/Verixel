@@ -4,14 +4,13 @@ import {
 } from "@verixel/core";
 import { Db } from "../db/db";
 import type { User } from "../auth/auth.service";
-import { DocumentsService } from "../documents/documents.service";
+import { defOf, DocumentsService } from "../documents/documents.service";
 import { RulesService } from "./rules.service";
 
-const def = bankStatement;
 /** The provider the worker uses (the same environment variable), or null when AI is off. */
 const aiProviderName = () => {
   const p = process.env.AI_PROVIDER?.trim().toLowerCase();
-  return p === "anthropic" || p === "groq" ? p : null;
+  return p === "anthropic" || p === "groq" || p === "own_server" ? p : null;
 };
 type State = LayoutProfile["state"];
 
@@ -108,6 +107,7 @@ export class LearningService {
     const rules = await this.rules.activeRules();
     for (const { id: docId } of docs) {
       const doc = await this.docs.loadDoc(docId);
+      const def = defOf(doc);
       const model = await this.docs.loadModel(doc);
       const run = extractDocument(model, [], def, undefined, profile, rules);
       const approved = new Map((await this.docs.loadValues(docId)).map((v) => [v.value_ref, v.value]));
@@ -196,12 +196,11 @@ export class LearningService {
 
   async aliases() {
     return this.db.query(
-      `select a.id, a.kind, a.field, a.label, a.state, a.switched_off, a.state_reason, a.state_changed_by,
+      `select a.id, a.document_type, a.kind, a.field, a.label, a.state, a.switched_off, a.state_reason, a.state_changed_by,
               a.state_changed_at, a.profile_id, p.profile->>'id' as profile_name, p.profile->>'issuer' as issuer, p.source,
               (select count(*)::int from documents d where d.matched_profile_id = a.profile_id) as documents
        from aliases a join layout_profiles p on p.id = a.profile_id
-       where a.document_type = $1
-       order by a.kind, a.field, lower(a.label), p.created_at`, [def.name]);
+       order by a.document_type, a.kind, a.field, lower(a.label), p.created_at`);
   }
 
   async setAlias(id: string, on: boolean, user: User) {
@@ -223,6 +222,7 @@ export class LearningService {
   private async recordExample(documentId: string, valueRef: string) {
     try {
       const doc = await this.docs.loadDoc(documentId);
+      const def = defOf(doc);
       const [c] = await this.db.query<{ id: string; from_value: { raw: string | null; value: unknown };
         to_value: { raw: string | null; value: unknown }; corrected_by: string; reason: string | null; not_on_page: boolean }>(
         `select id, from_value, to_value, corrected_by, reason, not_on_page from corrections

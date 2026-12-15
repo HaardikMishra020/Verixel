@@ -65,6 +65,8 @@ export const layoutProfileSchema = z.object({
     rowStartColumn: z.string().default("date"),
     /** Lines with no row start append their narration to the row above. */
     continuation: z.enum(["append_narration", "ignore"]).default("append_narration"),
+    /** The text column continuation lines are appended to, and skip.narrationMatches looks at. */
+    continuationColumn: z.string().default("narration"),
     /** Lines dropped: page totals, carried forward, opening balance rows. */
     skip: z.array(lineMatch).default([]),
     /** Lines that end the table on this page. */

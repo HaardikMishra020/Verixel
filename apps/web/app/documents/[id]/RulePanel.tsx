@@ -48,10 +48,12 @@ export function RulePanel({ docId, columns, suggestion, onClose, onSaved }: {
   onSaved: (msg: string) => void;
 }) {
   const fields = [...columns, "line"];
-  const [conds, setConds] = useState<Cond[]>([{ field: "narration", op: "contains", value: suggestion ?? "" }]);
+  // Start from the statement columns when they are there, else the type's first columns.
+  const pick = (want: string, n: number) => (columns.includes(want) ? want : columns[n] ?? want);
+  const [conds, setConds] = useState<Cond[]>([{ field: pick("narration", 1), op: "contains", value: suggestion ?? "" }]);
   const [action, setAction] = useState<ActionKind>("skip_row");
-  const [a, setA] = useState("credit");
-  const [b, setB] = useState("debit");
+  const [a, setA] = useState(pick("credit", 0));
+  const [b, setB] = useState(pick("debit", 1));
   const [allLayouts, setAllLayouts] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -148,7 +150,7 @@ export function RulePanel({ docId, columns, suggestion, onClose, onSaved }: {
           {conds.length > 1 && <button className="link" onClick={() => { setConds(conds.filter((_, j) => j !== i)); setPreview(null); }}>remove</button>}
         </div>
       ))}
-      {conds.length < 4 && <button className="link small" onClick={() => setConds([...conds, { field: "debit", op: "is_empty", value: "" }])}>+ and another condition</button>}
+      {conds.length < 4 && <button className="link small" onClick={() => setConds([...conds, { field: pick("debit", 0), op: "is_empty", value: "" }])}>+ and another condition</button>}
 
       <h3>Then</h3>
       <div className="cond">
