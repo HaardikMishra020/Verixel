@@ -1,8 +1,11 @@
 import type { DocumentTypeDefinition } from "../definition.js";
 import type { ExtractedDocument } from "../document.js";
 
-/** "Could not run" never counts as passed. */
-export type CheckOutcome = "passed" | "failed" | "not_applicable" | "could_not_run";
+/**
+ * "Could not run" never counts as passed. "Attention" is not a failure: nothing is wrong in itself,
+ * but a person should look (a gap between statements, a transaction on two statements).
+ */
+export type CheckOutcome = "passed" | "failed" | "not_applicable" | "could_not_run" | "attention";
 
 export interface CheckResult {
   checkId: string;

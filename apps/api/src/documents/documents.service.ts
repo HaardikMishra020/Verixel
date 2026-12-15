@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import {
-  allRefs, bankStatement, correctedValue, DEFAULT_CHECK_SETTINGS, documentFromStored, getValue,
+  allRefs, bankStatement, correctedValue, DEFAULT_CHECK_SETTINGS, documentFromStored, loadOtherStatements, getValue,
   modelFromStored, recheck, suggestRepairs, type DocumentModel, type RepairSuggestion, type Element, type ExtractedDocument, type StoredPage, type StoredValue,
 } from "@verixel/core";
 import type { PoolClient } from "pg";
@@ -110,14 +110,15 @@ export class DocumentsService {
     }
     const problems = await this.db.query(
       `select check_id, outcome, covers, location, message from check_results
-       where document_id = $1 and outcome in ('failed','could_not_run') order by created_at`, [id]);
+       where document_id = $1 and outcome in ('failed','could_not_run','attention') order by created_at`, [id]);
     const corrections = await this.db.query(
       `select value_ref, from_value, to_value, method, reason, not_on_page, corrected_by, created_at
        from corrections where document_id = $1 order by created_at desc`, [id]);
     const [approval] = await this.db.query(
       "select approved_by, accepted_failures, versions, created_at from approvals where document_id = $1 order by created_at desc limit 1", [id]);
     const repairs = doc.status === "in_review" ? await this.openRepairs(doc, values, model) : [];
-    const { storage_key: _k, ...document } = doc;
+    // audit_of stays on the server: a reviewer must not tell a known-answer copy apart.
+    const { storage_key: _k, audit_of: _a, ...document } = doc as DocRow & { audit_of?: string | null };
     return {
       repairs,
       document,
@@ -149,7 +150,9 @@ export class DocumentsService {
     const extracted = documentFromStored(def, values, this.profileState(doc));
     const before = new Map(values.map((v) => [v.value_ref, v.status]));
     const tolerance = await this.setting("checks.money_tolerance_paise", DEFAULT_CHECK_SETTINGS.tolerancePaise);
-    const r = recheck(extracted, def, model, { tolerancePaise: tolerance });
+    const account = extracted.fields.account_number?.value;
+    const others = await loadOtherStatements((sql, params) => this.db.query(sql, params), def, doc.id, typeof account === "string" ? account : null);
+    const r = recheck(extracted, def, model, { tolerancePaise: tolerance }, others);
     const changed: { ref: string; from: string; to: string }[] = [];
     for (const v of values) {
       const s = r.statuses.get(v.value_ref);

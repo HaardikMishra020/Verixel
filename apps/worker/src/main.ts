@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { maskForLog } from "@verixel/core";
 import { pool } from "./db.js";
 import { STEPS } from "./pipeline.js";
 import { processDocument, type ProcessJob } from "./process.js";
@@ -30,10 +31,10 @@ const worker = new Worker<ProcessJob>(
 let lastError = 0;
 worker.on("error", (err) => {
   // Connection errors repeat many times a second; log at most one every 10 seconds.
-  if (Date.now() - lastError > 10_000) { lastError = Date.now(); console.error(`worker error: ${err.message}`); }
+  if (Date.now() - lastError > 10_000) { lastError = Date.now(); console.error(maskForLog(`worker error: ${err.message}`)); }
 });
 worker.on("completed", (job) => console.log(`document ${job.data.documentId} processed`));
-worker.on("failed", (job, err) => console.error(`document ${job?.data.documentId} failed: ${err.message}`));
+worker.on("failed", (job, err) => console.error(maskForLog(`document ${job?.data.documentId} failed: ${err.message}`)));
 console.log(`Verixel worker on queue "${QUEUE}" · pipeline: ${STEPS.join(" → ")}`);
 
 const shutdown = async () => { await worker.close(); await pool.end(); process.exit(0); };

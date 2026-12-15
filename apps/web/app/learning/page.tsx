@@ -7,7 +7,7 @@ import { SignInNotice } from "../session";
 interface Profile {
   id: string; name: string; issuer: string; state: "candidate" | "trusted" | "retired"; source: string;
   origin: { document: string; name: string | null } | null;
-  documents: number; approved_docs: number; corrections: number;
+  documents: number; approved_docs: number; corrections: number; health: { recent: number; failing: number };
   state_reason: string | null; state_changed_by: string | null; state_changed_at: string; created_at: string;
   ai_cost_usd: number | null; columns: Record<string, string>;
 }
@@ -50,6 +50,17 @@ function actionText(a: RuleItem["action"]): string {
   }
 }
 
+interface Mistake { value_ref: string; answer: unknown; given: unknown; by: string; at: string }
+interface AuditItem {
+  document_id: string; source_document_id: string; name: string; created_by: string; created_at: string;
+  result: "waiting" | "passed" | "failed"; mistakes: Mistake[]; reviewed_by: string | null; status: string; answers: number;
+}
+interface Hold {
+  id: string; user_email: string; reason: string; audit_document_id: string | null; held_corrections: number;
+  created_at: string; cleared_by: string | null; cleared_at: string | null;
+}
+interface DocListItem { id: string; status: string; original_name: string; created_at: string }
+
 interface Replay { documents: number; differences: { document: string; value_ref: string; approved: unknown; read: unknown }[] }
 
 /** One row per label and field, listing every layout that prints it. */
@@ -80,6 +91,9 @@ export default function Learning() {
   const [aliases, setAliases] = useState<Alias[]>([]);
   const [examples, setExamples] = useState<Example[]>([]);
   const [rules, setRules] = useState<RuleItem[]>([]);
+  const [audits, setAudits] = useState<{ items: AuditItem[]; holds: Hold[] } | null>(null);
+  const [approvedDocs, setApprovedDocs] = useState<DocListItem[]>([]);
+  const [auditSource, setAuditSource] = useState("");
   const [me2, setMe2] = useState<{ email?: string } | null>(null);
   const [me, setMe] = useState<{ role: string } | null>(null);
   const [signedOut, setSignedOut] = useState(false);
@@ -93,6 +107,14 @@ export default function Learning() {
         api<Alias[]>("/learning/aliases"), api<Example[]>("/learning/examples"), api<RuleItem[]>("/learning/rules"),
       ]);
       setProfiles(p); setAi(a); setMe(m); setMe2(m); setAliases(al); setExamples(ex); setRules(ru);
+      if (m.role === "admin") {
+        const [au, docs] = await Promise.all([
+          api<{ items: AuditItem[]; holds: Hold[] }>("/learning/audits"), api<DocListItem[]>("/documents"),
+        ]);
+        setAudits(au);
+        const copies = new Set(au.items.map((i) => i.document_id));
+        setApprovedDocs(docs.filter((d) => d.status === "approved" && !copies.has(d.id)));
+      }
     } catch (e) { if (e instanceof AuthError) setSignedOut(true); else setMsg((e as Error).message); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -122,6 +144,22 @@ export default function Learning() {
     } catch (e) { setMsg((e as Error).message); }
   }
 
+  async function makeAudit() {
+    setMsg(null);
+    try {
+      const r = await postJson<{ document_id: string; answers: number }>("/learning/audits", { document_id: auditSource });
+      setMsg(`A copy is in the review queue with ${r.answers} known answers; reviewers can't tell it apart`);
+      setAuditSource("");
+      await load();
+    } catch (e) { setMsg((e as Error).message); }
+  }
+
+  async function clearHold(h: Hold) {
+    setMsg(null);
+    try { await postJson(`/learning/holds/${h.id}/clear`, {}); setMsg(`Hold on ${h.user_email} cleared; their new corrections teach again`); await load(); }
+    catch (e) { setMsg((e as Error).message); }
+  }
+
   async function showReplay(p: Profile) {
     setReplay({ id: p.id, r: await api<Replay>(`/learning/profiles/${p.id}/replay`) });
   }
@@ -148,7 +186,7 @@ export default function Learning() {
       {msg && <div className="notice">{msg}</div>}
       <table className="list">
         <thead>
-          <tr><th>Layout</th><th>State</th><th>Where it came from</th><th className="num">Documents</th><th className="num">Approved</th><th className="num">Corrections</th><th>Why</th>{admin && <th />}</tr>
+          <tr><th>Layout</th><th>State</th><th>Where it came from</th><th className="num">Documents</th><th className="num">Approved</th><th className="num">Corrections</th><th className="num" title="recent documents read with it that had a failed check, as read">Health</th><th>Why</th>{admin && <th />}</tr>
         </thead>
         <tbody>
           {profiles.map((p) => (
@@ -167,6 +205,9 @@ export default function Learning() {
               <td className="num">{p.documents}</td>
               <td className="num">{p.approved_docs}</td>
               <td className="num">{p.corrections}</td>
+              <td className="num small" title="recent documents (since its last state change) that had a failed check when read">
+                {p.health.recent ? <span className={p.health.failing / p.health.recent >= 0.4 ? "error" : ""}>{p.health.failing} of {p.health.recent} failing</span> : <span className="muted">no reads yet</span>}
+              </td>
               <td className="small">{p.state_reason ?? ""}{p.state_changed_by && p.state_changed_by !== "system" ? <span className="muted"> ({p.state_changed_by})</span> : null}</td>
               {admin && (
                 <td className="actions"><div>
@@ -217,6 +258,60 @@ export default function Learning() {
           {!rules.length && <tr><td colSpan={7} className="muted">No rules yet. Add one from a document in review.</td></tr>}
         </tbody>
       </table>
+
+      {admin && audits && (<>
+        <h3 className="section">Known-answer audits <span className="muted small">admins only</span></h3>
+        <p className="muted small">
+          A copy of an approved document goes into the review queue, unmarked; its approved values are the answers. A reviewer who
+          changes a value away from its answer, or approves a wrong one, is shown here, and their corrections of the last
+          14 days are held back: examples and rules they produced go back to candidate, and new corrections teach nothing until
+          the hold is cleared. Audit copies never count for learning.
+        </p>
+        <div style={{ display: "flex", gap: ".5rem", alignItems: "center", marginBottom: ".5rem" }}>
+          <select value={auditSource} onChange={(e) => setAuditSource(e.target.value)}>
+            <option value="">Choose an approved document…</option>
+            {approvedDocs.map((d) => <option key={d.id} value={d.id}>{d.original_name} · {new Date(d.created_at).toLocaleDateString()}</option>)}
+          </select>
+          <button className="btn" disabled={!auditSource} onClick={makeAudit}>Put a copy in the review queue</button>
+        </div>
+        <table className="list">
+          <thead><tr><th>Result</th><th>Document</th><th>Reviewed by</th><th>Mistakes</th><th>Made by</th></tr></thead>
+          <tbody>
+            {audits.items.map((a) => (
+              <tr key={a.document_id}>
+                <td><span className={`lstate ${a.result === "failed" ? "ls-retired" : a.result === "passed" ? "ls-trusted" : "ls-candidate"}`}>
+                  {a.result === "waiting" ? `waiting (${a.status.replace("_", " ")})` : a.result}</span></td>
+                <td><a href={`/documents/${a.document_id}`}>{a.name}</a> <span className="muted small">{a.answers} answers · <a href={`/documents/${a.source_document_id}`}>source</a></span></td>
+                <td className="small">{a.reviewed_by ?? <span className="muted">not yet</span>}</td>
+                <td className="small">
+                  {a.mistakes.length === 0 ? <span className="muted">none</span> : a.mistakes.map((m, i) => (
+                    <div key={i}><code>{m.value_ref}</code>: answer {JSON.stringify(m.answer)}, given {JSON.stringify(m.given)} <span className="muted">by {m.by} at {m.at}</span></div>
+                  ))}
+                </td>
+                <td className="small">{a.created_by}</td>
+              </tr>
+            ))}
+            {!audits.items.length && <tr><td colSpan={5} className="muted">No audit copies yet.</td></tr>}
+          </tbody>
+        </table>
+        <h3 className="section">Held reviewers</h3>
+        <table className="list">
+          <thead><tr><th>Reviewer</th><th>Why</th><th className="num">Corrections held</th><th>Since</th><th /></tr></thead>
+          <tbody>
+            {audits.holds.map((h) => (
+              <tr key={h.id}>
+                <td>{h.user_email}</td>
+                <td className="small">{h.reason}</td>
+                <td className="num">{h.held_corrections}</td>
+                <td className="small">{new Date(h.created_at).toLocaleString()}</td>
+                <td className="small">{h.cleared_at ? <span className="muted">cleared by {h.cleared_by}</span>
+                  : <button className="link" onClick={() => clearHold(h)}>clear hold</button>}</td>
+              </tr>
+            ))}
+            {!audits.holds.length && <tr><td colSpan={5} className="muted">No reviewer is held.</td></tr>}
+          </tbody>
+        </table>
+      </>)}
 
       <h3 className="section">Labels <span className="muted small">aliases: words a layout prints for a field</span></h3>
       <p className="muted small">

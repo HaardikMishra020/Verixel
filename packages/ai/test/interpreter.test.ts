@@ -101,3 +101,23 @@ describe("instruction interpreter", () => {
     expect(results[1]).toContain("changes nothing");
   });
 });
+
+describe("masking in the gateway", () => {
+  it("masks sensitive values in everything sent, and leaves the model's own turns alone", async () => {
+    const provider = new ScriptedProvider(() => [text("done")]);
+    const sensitive = [{ field: "account_holder", text: "Asha Rao" }];
+    await gateway(provider).call({ purpose: "test", promptVersion: "t", sensitive }, {
+      system: "statement of ASHA RAO, a/c 000012345678", tools: [],
+      messages: [
+        { role: "user", content: "rows for Asha Rao" },
+        { role: "assistant", content: [{ type: "text", text: "Asha Rao", citations: null } as never] },
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "x", content: "row 1: NEFT asha rao 000012345678" }] },
+      ],
+    });
+    const sent = provider.requests[0]!;
+    expect(sent.system).toBe("statement of [account_holder], a/c XXXXXXXX5678");
+    expect(sent.messages[0]!.content).toBe("rows for [account_holder]");
+    expect(JSON.stringify(sent.messages[1]!.content)).toContain("Asha Rao");
+    expect(JSON.stringify(sent.messages[2]!.content)).toContain("row 1: NEFT [account_holder] XXXXXXXX5678");
+  });
+});

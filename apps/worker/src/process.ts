@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import {
   allRefs, bankStatement, extractDocument, getValue, layoutProfileSchema, ruleSchema, type DocumentModel, type LayoutProfile,
   type Rule,
+  loadOtherStatements, withOtherStatements,
 } from "@verixel/core";
 import { pool, q } from "./db.js";
+import { judgeProfile, recordRead } from "./health.js";
 import { aiEnabled, investigate, saveCandidate } from "./ai.js";
 import { fetchDocumentModel, PasswordRequiredError } from "./parser.js";
 import { getObject } from "./storage.js";
@@ -82,8 +84,19 @@ export async function processDocument(job: ProcessJob) {
     if (run.outcome !== "read") return finish("in_review", { reason: `new layout: ${run.reason}`, notes: [...notes, ...run.notes] });
   }
 
-  await timed("store_values", () => storeValues(job.documentId, run as Extract<typeof run, { outcome: "read" }>));
-  return finish("in_review", { notes: [...notes, ...run.notes], summary: run.summary, profileId, fingerprint: run.fingerprint });
+  // Checks across statements (5.6): other statements of the same account already read.
+  let read = run as Extract<typeof run, { outcome: "read" }>;
+  const account = read.doc.fields.account_number?.value;
+  const others = await loadOtherStatements(q, bankStatement, job.documentId, typeof account === "string" ? account : null);
+  read = withOtherStatements(read, bankStatement, others);
+  run = read;
+  await timed("store_values", () => storeValues(job.documentId, read));
+  await finish("in_review", { notes: [...notes, ...run.notes], summary: run.summary, profileId, fingerprint: run.fingerprint });
+  // Profile health (5.5): record this read as read, then judge the profile on its recent documents.
+  if (profileId) {
+    await recordRead(profileId, job.documentId, run.summary);
+    await judgeProfile(profileId);
+  }
 }
 
 /** Rules that are not retired; extraction applies the ones in scope for the matched layout. */

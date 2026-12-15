@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { maskSensitive } from "@verixel/core";
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ContentBlock = Anthropic.Beta.BetaContentBlock;
@@ -90,7 +91,17 @@ export class AiGateway {
 
   get model() { return this.o.provider.model; }
 
-  async call(meta: { purpose: string; promptVersion: string; documentId?: string | null }, req: ModelRequest): Promise<ModelResponse> {
+  /**
+   * Every call masks what it sends, whatever the caller did: digit runs and e-mails, and the
+   * document's sensitive field values when the caller knows them (`sensitive`). Only text a person
+   * or code wrote is masked (system prompt, user turns, tool results); the model's own turns go back
+   * unchanged, as the API requires.
+   */
+  async call(
+    meta: { purpose: string; promptVersion: string; documentId?: string | null; sensitive?: { field: string; text: string }[] },
+    request: ModelRequest,
+  ): Promise<ModelResponse> {
+    const req = maskRequest(request, meta.sensitive ?? []);
     const spent = await this.o.spentToday();
     if (spent >= this.o.dailyCapUsd) throw new SpendCapError(spent, this.o.dailyCapUsd);
     const started = Date.now();
@@ -107,7 +118,7 @@ export class AiGateway {
       return res;
     } catch (e) {
       await this.o.log({ ...base, model: this.o.provider.model, inputTokens: null, outputTokens: null, costUsd: null,
-        durationMs: Date.now() - started, result: null, error: (e as Error).message.slice(0, 2000) });
+        durationMs: Date.now() - started, result: null, error: maskSensitive((e as Error).message, meta.sensitive).slice(0, 2000) });
       throw e;
     }
   }
@@ -166,4 +177,23 @@ export class ScriptedProvider implements ModelProvider {
       usage: { input: 1000, output: 100, cacheRead: 0, cacheWrite: 0 },
     };
   }
+}
+
+/** The request as it may leave the servers: see AiGateway.call. */
+export function maskRequest(req: ModelRequest, known: { field: string; text: string }[]): ModelRequest {
+  const m = (t: string) => maskSensitive(t, known);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const block = (b: any): any => {
+    if (b.type === "text") return { ...b, text: m(b.text) };
+    if (b.type === "tool_result") {
+      return { ...b, content: typeof b.content === "string" ? m(b.content) : Array.isArray(b.content) ? b.content.map(block) : b.content };
+    }
+    return b;
+  };
+  return {
+    ...req,
+    system: m(req.system),
+    messages: req.messages.map((msg) => msg.role !== "user" ? msg
+      : { ...msg, content: typeof msg.content === "string" ? m(msg.content) : msg.content.map(block) }),
+  };
 }

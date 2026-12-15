@@ -6,7 +6,7 @@ import {
 } from "@verixel/core";
 import { z } from "zod";
 import type { AiGateway } from "./gateway.js";
-import { maskText } from "./mask.js";
+import { maskText } from "@verixel/core";
 
 /**
  * The new-layout investigator (build plan step 6). When no saved layout profile fits a document,

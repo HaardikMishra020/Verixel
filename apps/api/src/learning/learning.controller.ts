@@ -1,12 +1,29 @@
-import { Controller, Get, Param, ParseUUIDPipe, Post, Req } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req } from "@nestjs/common";
 import { AdminOnly, type AuthedRequest } from "../auth/auth.guard";
 import { LearningService } from "./learning.service";
 import { RulesService } from "./rules.service";
+import { AuditService } from "./audit.service";
 
 /** The Learning page: every learned layout, where it came from, how it is doing, and a switch. */
 @Controller("learning")
 export class LearningController {
-  constructor(private readonly learning: LearningService, private readonly rules: RulesService) {}
+  constructor(private readonly learning: LearningService, private readonly rules: RulesService, private readonly audits: AuditService) {}
+
+  /** Known-answer audits and reviewer holds (5.3). Admins only: reviewers must not tell audit copies apart. */
+  @AdminOnly()
+  @Get("audits")
+  listAudits() { return this.audits.list(); }
+
+  /** Put a copy of an approved document into the review queue as a known-answer item. */
+  @AdminOnly()
+  @Post("audits")
+  createAudit(@Body() body: { document_id?: string }, @Req() req: AuthedRequest) {
+    return this.audits.create(body?.document_id ?? "", req.user);
+  }
+
+  @AdminOnly()
+  @Post("holds/:id/clear")
+  clearHold(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest) { return this.audits.clearHold(id, req.user); }
 
   @Get("profiles")
   list() { return this.learning.list(); }

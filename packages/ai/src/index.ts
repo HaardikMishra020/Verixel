@@ -1,5 +1,5 @@
 export * from "./gateway.js";
-export * from "./mask.js";
+export { maskText, maskSensitive, sensitiveValues } from "@verixel/core";
 export * from "./investigator.js";
 export * from "./groq.js";
 export * from "./interpreter.js";

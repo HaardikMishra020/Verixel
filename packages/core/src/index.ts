@@ -12,6 +12,8 @@ export * from "./definitions/bank-statement.js";
 export * from "./scoring/scorer.js";
 export * from "./model.js";
 export * from "./checks/grounding.js";
+export * from "./checks/cross.js";
+export * from "./mask.js";
 export * from "./profile/schema.js";
 export * from "./profile/reader.js";
 export * from "./profile/match.js";

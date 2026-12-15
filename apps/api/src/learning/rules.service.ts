@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnava
 import { aiEnabled, aiSetting, interpretInstruction, makeGateway, SpendCapError, type Query } from "@verixel/ai";
 import {
   allRefs, bankStatement, checkRuleFields, extractDocument, getValue, layoutProfileSchema, ruleProposalSchema,
-  ruleSchema, type ExtractionRun, type LayoutProfile, type Rule, type RuleProposal, type RuleScope,
+  maskForLog, ruleSchema, sensitiveValues, type ExtractionRun, type LayoutProfile, type Rule, type RuleProposal, type RuleScope,
 } from "@verixel/core";
 import type { User } from "../auth/auth.service";
 import { Db } from "../db/db";
@@ -106,7 +106,7 @@ export class RulesService {
     const docs = await this.db.query<{ id: string; profile: unknown; pstate: LayoutProfile["state"]; name: string }>(
       `select d.id, p.profile, p.state as pstate, f.original_name as name
        from documents d join layout_profiles p on p.id = d.matched_profile_id join files f on f.id = d.file_id
-       where d.status = 'approved' and p.document_type = $1 and p.profile->>'issuer' = $2
+       where d.status = 'approved' and d.audit_of is null and p.document_type = $1 and p.profile->>'issuer' = $2
          and ($3::int is null or (p.profile->>'layoutVersion')::int = $3)
        order by d.created_at`, [rule.documentType, rule.scope.issuer, rule.scope.layoutVersion]);
     const others = (await this.activeRules()).filter((r) => r.id !== rule.id);
@@ -173,6 +173,7 @@ export class RulesService {
     try {
       const r = await interpretInstruction({
         gateway: await makeGateway(query), instruction: words, columns, rows, issuer: profile.issuer, documentId,
+        sensitive: sensitiveValues(run.doc, def),
         stepLimit: Number(await aiSetting(query, "agents.interpreter_step_limit", 6)),
         preview: async (p) => {
           const pv = await this.preview(documentId, p);
@@ -180,7 +181,7 @@ export class RulesService {
                    replay: { documents: pv.replay.documents, harmed: pv.replay.harmed, fixed: pv.replay.fixed } };
         },
       });
-      this.log.log(`interpreter on ${documentId}: ${r.ok ? "proposed a rule" : r.reason} (${r.steps} steps)`);
+      this.log.log(maskForLog(`interpreter on ${documentId}: ${r.ok ? "proposed a rule" : r.reason} (${r.steps} steps)`, sensitiveValues(run.doc, def)));
       return { ok: r.ok, proposal: r.proposal ?? null, explanation: r.explanation ?? null, reason: r.reason ?? null, notes: r.notes };
     } catch (e) {
       if (e instanceof SpendCapError) throw new ServiceUnavailableException(e.message);
@@ -219,7 +220,7 @@ export class RulesService {
       `select r.*, f.original_name as origin_name,
               (select count(distinct a.document_id)::int from rule_applications a where a.rule_id = r.id) as documents,
               (select count(distinct a.document_id)::int from rule_applications a join documents d on d.id = a.document_id
-                where a.rule_id = r.id and d.status = 'approved') as approved_docs
+                where a.rule_id = r.id and d.status = 'approved' and d.audit_of is null) as approved_docs
        from rules r left join documents d on d.id = r.from_document left join files f on f.id = d.file_id
        order by r.created_at desc`);
     return rows.map((r) => ({
@@ -280,7 +281,7 @@ export class RulesService {
               count(distinct a.approved_by) filter (where a.approved_by <> $2)::int as others
        from rule_applications ra join documents d on d.id = ra.document_id and ra.read_no = d.read_no
        join approvals a on a.document_id = d.id
-       where ra.rule_id = $1 and d.status = 'approved' and a.created_at > $3`, [id, r.created_by, r.state_changed_at]);
+       where ra.rule_id = $1 and d.status = 'approved' and d.audit_of is null and a.created_at > $3`, [id, r.created_by, r.state_changed_at]);
     const secondPerson = others > 0 || (r.approved_by ?? []).some((p) => p !== r.created_by);
     let reason: string | null = null;
     if (docs < need) reason = `changed ${docs} of ${need} approved documents since it became a candidate`;

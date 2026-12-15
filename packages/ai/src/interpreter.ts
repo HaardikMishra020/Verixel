@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { checkRuleFields, ruleProposalSchema, type RuleCondition, type RuleProposal } from "@verixel/core";
 import type { AiGateway } from "./gateway.js";
-import { maskText } from "./mask.js";
+import { maskText } from "@verixel/core";
 
 /**
  * The instruction interpreter (build plan 5.2). A reviewer says in words what is wrong with how
@@ -40,6 +40,8 @@ export interface InterpreterOptions {
   preview: (p: RuleProposal) => Promise<RulePreviewSummary>;
   documentId?: string | null;
   stepLimit?: number;
+  /** The document's sensitive field values: masked in everything sent (the gateway does it). */
+  sensitive?: { field: string; text: string }[];
 }
 
 export interface InterpreterResult {
@@ -152,7 +154,7 @@ Turn the instruction into one rule, check it with preview_rule, then propose it 
 
   while (steps < stepLimit) {
     const res = await o.gateway.call(
-      { purpose: "interpreter", promptVersion: INTERPRETER_PROMPT_VERSION, documentId: o.documentId },
+      { purpose: "interpreter", promptVersion: INTERPRETER_PROMPT_VERSION, documentId: o.documentId, sensitive: o.sensitive },
       { system, messages, tools: INTERPRETER_TOOLS, effort: "medium" },
     );
     messages.push({ role: "assistant", content: res.content as Anthropic.Beta.BetaContentBlockParam[] });

@@ -7,6 +7,7 @@ import type { DocumentModel, Element } from "./model.js";
 import { matchProfile } from "./profile/match.js";
 import { readWithProfile } from "./profile/reader.js";
 import { applyRules, ruleInScope, type Rule, type RuleChange } from "./rules.js";
+import { crossStatementChecks, type StatementFacts } from "./checks/cross.js";
 import type { LayoutProfile } from "./profile/schema.js";
 
 /**
@@ -138,4 +139,22 @@ export function compareReadings(grounding: string[], elements: Map<string, Eleme
   const second = words.map((w) => w.second_text!).join(" ");
   const same = first.replace(/\s+/g, "") === second.replace(/\s+/g, "");
   return same ? { outcome: "agree" } : { outcome: "differ", second };
+}
+
+/**
+ * Add the checks across statements (5.6) to a read: other statements of the same account, which
+ * only the caller can load. Statuses and the summary are computed again with them.
+ */
+export function withOtherStatements<R extends Extract<ExtractionRun, { outcome: "read" }>>(
+  run: R, def: DocumentTypeDefinition, others: StatementFacts[], settings: CheckSettings = DEFAULT_CHECK_SETTINGS,
+): R {
+  if (!others.length || def.pattern !== "ledger") return run;
+  const cross = crossStatementChecks(run.doc, others, settings);
+  if (!cross.length) return run;
+  const results = [...run.results, ...cross];
+  const statuses = computeStatuses(run.doc, results);
+  const said = cross.filter((r) => r.outcome !== "passed" && r.message).map((r) => r.message!);
+  const passed = cross.filter((r) => r.outcome === "passed").length;
+  const note = `checked against ${others.length} other statement(s) of this account: ${passed} link(s) hold` + (said.length ? `; ${said.length} to look at` : "");
+  return { ...run, results, statuses, summary: summarise(statuses), notes: [...run.notes, note] };
 }

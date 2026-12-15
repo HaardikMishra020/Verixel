@@ -2,6 +2,7 @@ import type { DocumentTypeDefinition } from "../definition.js";
 import { allRefs, getValue, type ExtractedDocument } from "../document.js";
 import { fieldFormats, requiredFields, runStructuredRule } from "./fields.js";
 import { groundingCheck } from "./grounding.js";
+import { crossStatementChecks, type StatementFacts } from "./cross.js";
 import type { DocumentModel } from "../model.js";
 import { LEDGER_CHECKS } from "./ledger.js";
 import { DEFAULT_CHECK_SETTINGS, type CheckFn, type CheckResult, type CheckSettings } from "./types.js";
@@ -20,9 +21,11 @@ export function runChecks(
   doc: ExtractedDocument,
   def: DocumentTypeDefinition,
   settings: CheckSettings = DEFAULT_CHECK_SETTINGS,
-  context: { model?: DocumentModel } = {},
+  context: { model?: DocumentModel; others?: StatementFacts[] } = {},
 ): CheckResult[] {
   const results: CheckResult[] = [];
+  // Other statements of the same account, when the caller has them (ledger pattern only).
+  if (context.others?.length && def.pattern === "ledger") results.push(...crossStatementChecks(doc, context.others, settings));
   // Grounding runs whenever the page is at hand: values must read verbatim from their elements.
   if (context.model) results.push(...groundingCheck(context.model)(doc, def, settings));
   const listed = def.checks.filter((c): c is string => typeof c === "string");
@@ -98,6 +101,11 @@ export function computeStatuses(doc: ExtractedDocument, results: CheckResult[]):
       const msg = own.message ?? `${own.checkId} failed`;
       const fromBelow = row !== undefined && own.location?.row !== undefined && own.location.row > row;
       out.set(ref, { status: "check_failed", reason: fromBelow ? `the next row's ${msg}` : msg });
+      continue;
+    }
+    const attention = rs.find((r) => r.outcome === "attention");
+    if (attention) {
+      out.set(ref, { status: "needs_look", reason: attention.message ?? `${attention.checkId} needs a look` });
       continue;
     }
     const flag = v.flags?.[0];

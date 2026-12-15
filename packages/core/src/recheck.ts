@@ -1,5 +1,6 @@
 import { computeStatuses, runChecks, summarise } from "./checks/runner.js";
 import { DEFAULT_CHECK_SETTINGS, type CheckSettings } from "./checks/types.js";
+import { accountKey, statementFacts, type StatementFacts } from "./checks/cross.js";
 import type { DocumentTypeDefinition, ValueType } from "./definition.js";
 import type { ExtractedDocument, ExtractedValue, TrustFlag } from "./document.js";
 import { linesOf, type DocumentModel, type Element, type PageType } from "./model.js";
@@ -62,8 +63,11 @@ export function documentFromStored(
   return doc;
 }
 
-export function recheck(doc: ExtractedDocument, def: DocumentTypeDefinition, model: DocumentModel, settings: CheckSettings = DEFAULT_CHECK_SETTINGS) {
-  const results = runChecks(doc, def, settings, { model });
+export function recheck(
+  doc: ExtractedDocument, def: DocumentTypeDefinition, model: DocumentModel, settings: CheckSettings = DEFAULT_CHECK_SETTINGS,
+  others: StatementFacts[] = [],
+) {
+  const results = runChecks(doc, def, settings, { model, others });
   const statuses = computeStatuses(doc, results);
   return { results, statuses, summary: summarise(statuses) };
 }
@@ -130,4 +134,39 @@ export function correctedValue(
   if (!input.notOnPage) return { ok: false, reason: "not found on the page: mark it \"not on the page\" with a reason" };
   if (!input.reason?.trim()) return { ok: false, reason: "a reason is required for a value that is not on the page" };
   return { ok: true, value: { raw, value: typed.value, grounding: [] } };
+}
+
+/** Runs one SQL statement and returns its rows (the worker's and the API's database clients both fit). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type RowQuery = (sql: string, params: unknown[]) => Promise<any[]>;
+
+/**
+ * Other statements of the same account, from their latest stored values, for the checks across
+ * statements. Declined and failed documents are left out; at most 24, nearest periods first.
+ */
+export async function loadOtherStatements(
+  query: RowQuery, def: DocumentTypeDefinition, documentId: string, accountNumber: string | null | undefined,
+): Promise<StatementFacts[]> {
+  const key = accountNumber ? accountKey(accountNumber) : "";
+  if (key.length < 6 || /X{2,}/i.test(accountNumber!)) return [];
+  const docs = await query(
+    `select d.id, f.original_name, d.status from documents d join files f on f.id = d.file_id
+     join lateral (select value from extracted_values v where v.document_id = d.id and v.read_no = d.read_no
+                   and v.value_ref = 'field:account_number' order by value_version desc limit 1) a on true
+     where d.id <> $1 and d.status in ('in_review', 'approved')
+       -- Known-answer copies are left out, and a copy is not checked against its own source.
+       and d.audit_of is null and d.id is distinct from (select audit_of from documents where id = $1)
+       and upper(regexp_replace(a.value #>> '{}', '[^0-9A-Za-z]', '', 'g')) = $2
+     order by d.created_at desc limit 24`, [documentId, key]) as { id: string; original_name: string; status: string }[];
+  if (!docs.length) return [];
+  const values = await query(
+    `select distinct on (v.document_id, v.value_ref) v.document_id, v.value_ref, v.raw_text, v.value, v.grounding, v.grounding_page
+     from extracted_values v join documents d on d.id = v.document_id and v.read_no = d.read_no
+     where v.document_id = any($1::uuid[])
+     order by v.document_id, v.value_ref, v.value_version desc`, [docs.map((d) => d.id)]) as (StoredValue & { document_id: string })[];
+  return docs.flatMap((d) => {
+    const doc = documentFromStored(def, values.filter((v) => v.document_id === d.id), "trusted");
+    const f = statementFacts(doc, { documentId: d.id, name: d.original_name, approved: d.status === "approved" });
+    return f ? [f] : [];
+  });
 }

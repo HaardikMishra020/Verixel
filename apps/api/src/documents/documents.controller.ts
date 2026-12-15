@@ -8,6 +8,7 @@ import { toCsv, toXlsx } from "./export";
 import { LayoutService } from "./layout.service";
 import { LearningService } from "../learning/learning.service";
 import { RulesService } from "../learning/rules.service";
+import { AuditService } from "../learning/audit.service";
 import type { LayoutMapping, RuleProposal } from "@verixel/core";
 
 @Controller("documents")
@@ -15,7 +16,7 @@ export class DocumentsController {
   constructor(
     private readonly db: Db, private readonly queue: PipelineQueue,
     private readonly docs: DocumentsService, private readonly layout: LayoutService,
-    private readonly learning: LearningService, private readonly rules: RulesService,
+    private readonly learning: LearningService, private readonly rules: RulesService, private readonly audits: AuditService,
   ) {}
 
   /** Say it in words, structured: what a proposed rule would change here and on approved documents. */
@@ -69,7 +70,7 @@ export class DocumentsController {
           @Body() body: { value_ref?: string; raw?: string; not_on_page?: boolean; reason?: string }) {
     const r = await this.docs.correct(id, req.user, body ?? {});
     // A correction counts against the layout that read the value, and is kept as an example.
-    await this.learning.onCorrected(id, body?.value_ref);
+    await this.learnFrom(id, body?.value_ref, req.user);
     return r;
   }
 
@@ -80,14 +81,29 @@ export class DocumentsController {
     if (decision !== "accept" && decision !== "dismiss") throw new BadRequestException("accept or dismiss");
     const r = await this.docs.decideRepair(id, repairId, req.user, decision === "accept");
     // One repair is one correction against the layout, however many cells it touched.
-    if ("corrected" in r && r.corrected[0]) await this.learning.onCorrected(id, r.corrected[0]);
+    if ("corrected" in r && r.corrected[0]) await this.learnFrom(id, r.corrected[0], req.user);
     return r;
+  }
+
+  /**
+   * After a correction: a known-answer copy checks it against its answer; otherwise it teaches,
+   * unless the reviewer's corrections are held back after an audit mistake (5.3).
+   */
+  private async learnFrom(id: string, valueRef: string | undefined, user: AuthedRequest["user"]) {
+    if (await this.audits.isAudit(id)) return this.audits.onCorrected(id, valueRef, user);
+    if (await this.audits.isHeld(user.email)) return this.audits.markHeld(id, user.email);
+    await this.learning.onCorrected(id, valueRef);
   }
 
   @Post(":id/approve")
   async approve(@Param("id", ParseUUIDPipe) id: string, @Req() req: AuthedRequest,
           @Body() body: { accepted?: { value_ref: string; reason: string }[] }) {
     const r = await this.docs.approve(id, req.user, body?.accepted ?? []);
+    // A known-answer copy is scored against its answers and teaches nothing; the reviewer is not told.
+    if (await this.audits.isAudit(id)) {
+      await this.audits.onApproved(id, req.user);
+      return { ...r, learning: { promoted: false, reason: null } };
+    }
     // An approval counts for the layout, and may earn a candidate its trust (after replay).
     const learning = await this.learning.onApproved(id, req.user.email);
     return { ...r, learning };

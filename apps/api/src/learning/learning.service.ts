@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import {
-  allRefs, bankStatement, exampleRegion, extractDocument, getValue, layoutProfileSchema, type LayoutProfile,
+  allRefs, bankStatement, exampleRegion, extractDocument, getValue, layoutProfileSchema, maskForLog, type LayoutProfile,
 } from "@verixel/core";
 import { Db } from "../db/db";
 import type { User } from "../auth/auth.service";
@@ -102,7 +102,7 @@ export class LearningService {
     if (!row) throw new NotFoundException("no such profile");
     const profile = { ...layoutProfileSchema.parse(row.profile), state: row.state };
     const docs = await this.db.query<{ id: string }>(
-      "select id from documents where matched_profile_id = $1 and status = 'approved' order by created_at", [id]);
+      "select id from documents where matched_profile_id = $1 and status = 'approved' and audit_of is null order by created_at", [id]);
     const differences: { document: string; value_ref: string; approved: unknown; read: unknown }[] = [];
     // Rules in force are part of how the layout reads: approved values may rest on them.
     const rules = await this.rules.activeRules();
@@ -137,7 +137,7 @@ export class LearningService {
        from documents d join approvals a on a.document_id = d.id
        join layout_profiles p on p.id = d.matched_profile_id
        -- Only approvals since the profile's last state change count: a demoted layout earns trust anew.
-       where d.matched_profile_id = $1 and d.status = 'approved' and a.created_at > p.state_changed_at`, [id]);
+       where d.matched_profile_id = $1 and d.status = 'approved' and d.audit_of is null and a.created_at > p.state_changed_at`, [id]);
     let reason: string | null = null;
     if (docs < needDocs) reason = `${docs} of ${needDocs} approved documents since it became a candidate`;
     else if (people < needPeople) reason = `approved by ${people} person, needs ${needPeople} different people`;
@@ -156,22 +156,33 @@ export class LearningService {
   }
 
   async list() {
-    const rows = await this.db.query<ProfileRow & { origin_name: string | null; documents: number; ai_cost: string | null }>(
+    const windowDocs = await this.setting("profile_health.window_docs", 10);
+    const rows = await this.db.query<ProfileRow & { origin_name: string | null; documents: number; ai_cost: string | null; recent: number; recent_failing: number }>(
       `select p.id, p.profile, p.state, p.source, p.scope, p.uses, p.corrections, p.approved_docs, p.state_reason,
               p.state_changed_by, p.created_at, p.state_changed_at,
               f.original_name as origin_name,
-              (select count(*)::int from documents d where d.matched_profile_id = p.id) as documents,
-              (select sum(cost_usd) from model_calls m where m.document_id = (p.scope->>'fromDocument')::uuid) as ai_cost
+              (select count(*)::int from documents d where d.matched_profile_id = p.id and d.audit_of is null) as documents,
+              (select sum(cost_usd) from model_calls m where m.document_id = (p.scope->>'fromDocument')::uuid) as ai_cost,
+              h.recent, h.recent_failing
        from layout_profiles p
+       left join lateral (
+         -- Health: the latest read of each of the recent documents since the last state change (5.5).
+         select count(*)::int as recent, count(*) filter (where check_failed > 0)::int as recent_failing
+         from (select * from (select distinct on (pr.document_id) pr.document_id, pr.check_failed, pr.created_at
+                              from profile_reads pr where pr.profile_id = p.id and pr.created_at >= p.state_changed_at
+                              order by pr.document_id, pr.created_at desc) l
+               order by created_at desc limit $1) w
+       ) h on true
        left join documents od on od.id = (p.scope->>'fromDocument')::uuid
        left join files f on f.id = od.file_id
-       order by p.created_at desc`);
+       order by p.created_at desc`, [windowDocs]);
     return rows.map((r) => {
       const prof = r.profile as LayoutProfile;
       return {
         id: r.id, name: prof.id, issuer: prof.issuer, state: r.state, source: r.source,
         origin: r.scope?.fromDocument ? { document: r.scope.fromDocument, name: r.origin_name } : null,
         documents: r.documents, approved_docs: r.approved_docs, corrections: r.corrections,
+        health: { recent: r.recent ?? 0, failing: r.recent_failing ?? 0 },
         state_reason: r.state_reason, state_changed_by: r.state_changed_by, state_changed_at: r.state_changed_at,
         created_at: r.created_at, ai_cost_usd: r.ai_cost == null ? null : Number(r.ai_cost),
         columns: Object.fromEntries(Object.entries(prof.table.columns).map(([k, c]) => [k, c.labels[0]])),
@@ -237,7 +248,7 @@ export class LearningService {
          JSON.stringify({ profile: doc.matched_profile_id ?? null }), c.corrected_by]);
     } catch (e) {
       // An example is a by-product of the correction; failing to keep one must not fail the correction.
-      this.log.warn(`no example kept for ${documentId} ${valueRef}: ${(e as Error).message}`);
+      this.log.warn(maskForLog(`no example kept for ${documentId} ${valueRef}: ${(e as Error).message}`));
     }
   }
 
