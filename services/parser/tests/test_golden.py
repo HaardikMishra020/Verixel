@@ -17,7 +17,7 @@ from verixel_parser import readers
 from verixel_parser.readers import build_document_model
 
 HERE = Path(__file__).parent
-SAMPLES = ["statement.pdf", "invoice.pdf", "statement.xlsx", "statement.docx"]
+SAMPLES = ["statement.pdf", "invoice.pdf", "statement.xlsx", "statement.docx", "statement.xls"]
 
 
 def _rounded(v):

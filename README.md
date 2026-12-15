@@ -24,6 +24,7 @@ added as a definition only (`packages/core/src/definitions/`).
 | `testset` | Known answers and the scorer's inputs (real statement files are git-ignored) |
 | `profiles` | Hand-written layout profiles (data), synced into the database by the worker |
 | `scripts` | `e2e-smoke.mjs`: end-to-end smoke test |
+| `e2e` | Browser smoke test (Playwright): sign in by invite, upload, review, correct, approve, export |
 
 ## Run it
 
@@ -92,10 +93,15 @@ pnpm score                           # score testset/outputs against known answe
 pnpm testset:run --run ocr --as-picture   # a named run, every PDF read by OCR as if scanned (--ocr ENGINE to pick one)
 pnpm compare default ocr             # two runs side by side: silent errors first, then accuracy
 pnpm smoke                           # end to end: API + worker + parser + Postgres/Redis/S3
+pnpm smoke:browser                   # a reviewer's path in a real browser, against the running stack
 cd services/parser && .venv/Scripts/pytest -q
 ```
 
-Golden tests compare the parser's document model of two sample files and core's extraction from it
+The browser smoke needs Playwright's browser once: `npx playwright install chromium --only-shell`.
+It runs against the stack already up at `WEB_URL` (default http://localhost:3000); in CI it starts
+the whole stack in Docker first.
+
+Golden tests compare the parser's document model of the sample files and core's extraction from it
 with saved output. After a deliberate change, rewrite them:
 `GOLDEN_UPDATE=1 pytest tests/test_golden.py` in `services/parser`, then
 `pnpm --filter @verixel/core exec vitest run test/golden.test.ts -u`.

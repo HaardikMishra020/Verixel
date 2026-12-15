@@ -27,13 +27,42 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
 
-  # Preview deploy (milestone 0.8): on a push to main once both test jobs pass, build the four app
+  # The whole stack in Docker, then a reviewer's path in a real browser: sign in by invite, upload,
+  # review, correct, approve, export (e2e/review.spec.ts).
+  browser-smoke:
+    runs-on: ubuntu-latest
+    needs: [typescript, parser]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: docker compose up -d --build --wait postgres redis s3 parser api worker web
+      - name: Wait for the API and the web app
+        run: |
+          for i in $(seq 60); do
+            curl -fs http://localhost:4000/health >/dev/null && curl -fs http://localhost:3000/ >/dev/null && exit 0
+            sleep 5
+          done
+          docker compose logs --tail 80; exit 1
+      - run: pnpm smoke:browser
+        env:
+          INVITE_CMD: docker compose exec -T api node dist/invite-cli.js
+      - if: failure()
+        run: docker compose logs --tail 200
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-results, path: e2e/.results }
+
+  # Preview deploy (milestone 0.8): on a push to main once the test jobs and the browser smoke pass, build the four app
   # images, push them to GitHub's registry tagged with the commit, and run deploy/deploy.sh on the
   # preview server over SSH. deploy.sh keeps the previous version if the health checks fail.
   # Skipped until the repository variable PREVIEW_HOST is set (see deploy/README.md).
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PREVIEW_HOST != ''
-    needs: [typescript, parser]
+    needs: [typescript, parser, browser-smoke]
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }
     concurrency: { group: preview-deploy, cancel-in-progress: false }

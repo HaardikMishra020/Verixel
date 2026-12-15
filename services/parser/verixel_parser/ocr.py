@@ -67,7 +67,10 @@ def _paddle():
     from paddleocr import PaddleOCR
 
     logging.getLogger("ppocr").setLevel(logging.WARNING)
-    return PaddleOCR(use_doc_orientation_classify=False, use_doc_unwarping=False, use_textline_orientation=False, lang="en")
+    # oneDNN (Intel's CPU speed-up) fails in Paddle 3.3 on some CPUs ("ConvertPirAttribute2RuntimeAttribute
+    # not support"): off unless PADDLE_ONEDNN=1.
+    return PaddleOCR(use_doc_orientation_classify=False, use_doc_unwarping=False, use_textline_orientation=False, lang="en",
+                     enable_mkldnn=os.environ.get("PADDLE_ONEDNN") == "1")
 
 
 def _paddle_words(img: Image.Image) -> list[dict]:

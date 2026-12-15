@@ -20,3 +20,7 @@ testset/outputs-*/
 # OCR models fetched at build time (python -m verixel_parser.fetch_models)
 services/parser/models/
 deploy/.current-tag
+
+# Playwright run output
+e2e/.results/
+playwright-report/

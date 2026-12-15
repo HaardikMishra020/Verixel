@@ -12,6 +12,10 @@
     "dev:worker": "pnpm --filter @verixel/worker dev",
     "testset:run": "pnpm --filter @verixel/worker testset:run",
     "smoke": "node scripts/e2e-smoke.mjs",
-    "compare": "pnpm --filter @verixel/core compare"
+    "compare": "pnpm --filter @verixel/core compare",
+    "smoke:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
   }
 }

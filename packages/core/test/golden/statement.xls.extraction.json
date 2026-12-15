@@ -1,0 +1,292 @@
+{
+ "profile": "synthetic-bank-v1",
+ "documentType": "bank_statement",
+ "summary": {
+  "verified": 20,
+  "needs_look": 0,
+  "check_failed": 0,
+  "cannot_check": 29
+ },
+ "fields": {
+  "account_number": {
+   "value": "000012345678",
+   "status": "cannot_check"
+  },
+  "account_holder": {
+   "value": null,
+   "status": "cannot_check"
+  },
+  "ifsc": {
+   "value": "SYNB0001234",
+   "status": "cannot_check"
+  },
+  "period_from": {
+   "value": "2024-04-01",
+   "status": "cannot_check"
+  },
+  "period_to": {
+   "value": "2024-04-30",
+   "status": "cannot_check"
+  },
+  "opening_balance": {
+   "value": 1000000,
+   "status": "verified"
+  },
+  "closing_balance": {
+   "value": 5373997,
+   "status": "verified"
+  }
+ },
+ "rows": [
+  {
+   "date": {
+    "value": "2024-04-01",
+    "status": "cannot_check"
+   },
+   "value_date": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "narration": {
+    "value": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+    "status": "cannot_check"
+   },
+   "reference": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "balance": {
+    "value": 2482083,
+    "status": "verified"
+   },
+   "debit": {
+    "value": null,
+    "status": "verified"
+   },
+   "credit": {
+    "value": 1482083,
+    "status": "verified"
+   }
+  },
+  {
+   "date": {
+    "value": "2024-04-05",
+    "status": "cannot_check"
+   },
+   "value_date": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "narration": {
+    "value": "POS 4123XXXXXXXX1234 FUEL STATION",
+    "status": "cannot_check"
+   },
+   "reference": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "balance": {
+    "value": 2446757,
+    "status": "verified"
+   },
+   "debit": {
+    "value": 35326,
+    "status": "verified"
+   },
+   "credit": {
+    "value": null,
+    "status": "verified"
+   }
+  },
+  {
+   "date": {
+    "value": "2024-04-10",
+    "status": "cannot_check"
+   },
+   "value_date": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "narration": {
+    "value": "ATM WDL MG ROAD",
+    "status": "cannot_check"
+   },
+   "reference": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "balance": {
+    "value": 2108044,
+    "status": "verified"
+   },
+   "debit": {
+    "value": 338713,
+    "status": "verified"
+   },
+   "credit": {
+    "value": null,
+    "status": "verified"
+   }
+  },
+  {
+   "date": {
+    "value": "2024-04-15",
+    "status": "cannot_check"
+   },
+   "value_date": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "narration": {
+    "value": "UPI/DR/412345678901/GROCER MART/YESB/grocer@okbank",
+    "status": "cannot_check"
+   },
+   "reference": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "balance": {
+    "value": 1952773,
+    "status": "verified"
+   },
+   "debit": {
+    "value": 155271,
+    "status": "verified"
+   },
+   "credit": {
+    "value": null,
+    "status": "verified"
+   }
+  },
+  {
+   "date": {
+    "value": "2024-04-20",
+    "status": "cannot_check"
+   },
+   "value_date": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "narration": {
+    "value": "IMPS/P2A/412398765432/RENT APRIL",
+    "status": "cannot_check"
+   },
+   "reference": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "balance": {
+    "value": 1445613,
+    "status": "verified"
+   },
+   "debit": {
+    "value": 507160,
+    "status": "verified"
+   },
+   "credit": {
+    "value": null,
+    "status": "verified"
+   }
+  },
+  {
+   "date": {
+    "value": "2024-04-25",
+    "status": "cannot_check"
+   },
+   "value_date": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "narration": {
+    "value": "NEFT CR-ACME0000001-ACME PAYROLL SERVICES-SALARY",
+    "status": "cannot_check"
+   },
+   "reference": {
+    "value": null,
+    "status": "cannot_check"
+   },
+   "balance": {
+    "value": 5373997,
+    "status": "verified"
+   },
+   "debit": {
+    "value": null,
+    "status": "verified"
+   },
+   "credit": {
+    "value": 3928384,
+    "status": "verified"
+   }
+  }
+ ],
+ "checks": [
+  "fields.formats passed",
+  "fields.formats passed",
+  "fields.required passed",
+  "fields.required passed",
+  "fields.required passed",
+  "fields.required passed",
+  "fields.required passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "grounding.verbatim passed",
+  "ledger.balance_chain passed row 0",
+  "ledger.balance_chain passed row 1",
+  "ledger.balance_chain passed row 2",
+  "ledger.balance_chain passed row 3",
+  "ledger.balance_chain passed row 4",
+  "ledger.balance_chain passed row 5",
+  "ledger.dates_in_order passed row 1",
+  "ledger.dates_in_order passed row 2",
+  "ledger.dates_in_order passed row 3",
+  "ledger.dates_in_order passed row 4",
+  "ledger.dates_in_order passed row 5",
+  "ledger.dates_within_period passed row 0",
+  "ledger.dates_within_period passed row 1",
+  "ledger.dates_within_period passed row 2",
+  "ledger.dates_within_period passed row 3",
+  "ledger.dates_within_period passed row 4",
+  "ledger.dates_within_period passed row 5",
+  "ledger.no_duplicate_rows passed row 0",
+  "ledger.no_duplicate_rows passed row 1",
+  "ledger.no_duplicate_rows passed row 2",
+  "ledger.no_duplicate_rows passed row 3",
+  "ledger.no_duplicate_rows passed row 4",
+  "ledger.no_duplicate_rows passed row 5",
+  "ledger.opening_plus_moves_equals_closing passed",
+  "rule:exactly one of debit, credit per row passed row 0",
+  "rule:exactly one of debit, credit per row passed row 1",
+  "rule:exactly one of debit, credit per row passed row 2",
+  "rule:exactly one of debit, credit per row passed row 3",
+  "rule:exactly one of debit, credit per row passed row 4",
+  "rule:exactly one of debit, credit per row passed row 5"
+ ],
+ "notes": []
+}

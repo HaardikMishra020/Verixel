@@ -51,7 +51,7 @@ Goal: three banks' text PDFs and Excel files at 99% field accuracy; every inject
 | 1.4 | `defineDocumentType()` with Zod validation; `bank_statement` v1 definition | ✅ |
 | 1.5 | Check runner with the four outcomes; value statuses (Verified, Needs a look, Check failed, Cannot be checked) | ✅ |
 | 1.6 | Ledger checks: balance chain, opening + moves = closing, dates in order and inside period, no duplicate rows, exactly one of debit/credit | ✅ |
-| 1.7 | Parser service: document model for text PDFs (pdfplumber) and Excel (openpyxl/xlrd) with stable IDs for words, lines, cells | ✅ PDF, xlsx, docx and Google Sheets shared by link (fetched as their .xlsx export; only `docs.google.com/spreadsheets` links, a private sheet is refused with what to do). The synthetic statement as Excel and as Word reads exactly as the PDF does (0 wrong values, same statuses; golden tests). xls is read by xlrd but untested: writing a test file needs `xlwt`, not installed. Private Sheets need Google credentials from the team |
+| 1.7 | Parser service: document model for text PDFs (pdfplumber) and Excel (openpyxl/xlrd) with stable IDs for words, lines, cells | ✅ PDF, xlsx, docx and Google Sheets shared by link (fetched as their .xlsx export; only `docs.google.com/spreadsheets` links, a private sheet is refused with what to do). The synthetic statement as Excel and as Word reads exactly as the PDF does (0 wrong values, same statuses; golden tests). The same statement as old Excel (.xls, dates stored as real Excel dates) reads the same too. Private Sheets need Google credentials from the team |
 | 1.8 | Layout profile format (data): identify text, header field labels, column map, row rules (`profiles/*.json`) | ✅ |
 | 1.9 | Profile reader: join multi-line narrations, carry tables over page breaks, drop repeated headers and page totals; PDFs and sheets; separate, signed or typed amount columns | ✅ |
 | 1.10 | Fingerprinting and profile matching (trusted beats candidate) | ✅ |
@@ -88,7 +88,7 @@ Goal: a reviewer clears a flagged statement in under 5 minutes; every correction
 | 2.8 | Approval: blocked on Check failed unless accepted with reason; locks values; records versions ✅ |
 | 2.9 | Excel and CSV export (released on approval) ✅ |
 | 2.10 | Value versions and the `corrections` audit trail ✅ |
-| 2.11 | "Report a problem" button (note + page + selected value; admin list at `GET /problems`) ✅; end-to-end smoke test (API level, `pnpm smoke`) ✅, browser-level ⬜ |
+| 2.11 | "Report a problem" button (note + page + selected value; admin list at `GET /problems`) ✅; end-to-end smoke test (API level, `pnpm smoke`) ✅; browser level (Playwright, `pnpm smoke:browser`: sign in by invite, upload, review, a correction that is refused until marked "not on the page" with a reason, approve, CSV export) ✅, run in CI against the whole stack in Docker |
 
 ## Phase 3 — AI on new layouts 🟡 (built and tested with scripted models; first real-model run pending)
 
