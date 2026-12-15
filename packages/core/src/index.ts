@@ -22,3 +22,4 @@ export * from "./extract.js";
 export * from "./recheck.js";
 export * from "./profile/mapping.js";
 export * from "./learning.js";
+export * from "./repairs.js";

@@ -6,6 +6,10 @@ import io
 from datetime import date, datetime
 
 from .model import DocumentModel, Element, Page
+from PIL import Image, ImageOps
+
+from .ocr import OCR_DPI, engine_name, ocr_words
+from .quality import image_quality, page_type
 
 LINE_TOLERANCE = 3.0  # points: words whose tops differ by less are on one line
 
@@ -75,22 +79,90 @@ def read_pdf(data: bytes, password: str | None = None) -> DocumentModel:
             words = p.extract_words(keep_blank_chars=False, use_text_flow=False, extra_attrs=["size"])
             trust, notes = _text_layer_trust(p, words)
             page = Page(number=n, width=float(p.width), height=float(p.height), text_layer=trust, text_layer_notes=notes)
-            wi = 0
-            for li, line in enumerate(_group_lines(words), start=1):
-                child_ids = []
-                for w in line:
-                    wi += 1
-                    wid = f"p{n}-w{wi:04d}"
-                    child_ids.append(wid)
-                    page.elements.append(Element(id=wid, kind="word", text=w["text"], x0=w["x0"], y0=w["top"],
-                                                 x1=w["x1"], y1=w["bottom"], source="text_layer"))
-                page.elements.append(Element(
-                    id=f"p{n}-l{li:03d}", kind="line", text=" ".join(w["text"] for w in line),
-                    x0=min(w["x0"] for w in line), y0=min(w["top"] for w in line),
-                    x1=max(w["x1"] for w in line), y1=max(w["bottom"] for w in line),
-                    children=child_ids, source="text_layer"))
+            _add_words(page, n, words, "text_layer")
+            if trust == "none":
+                _picture_page(page, data, n, password, p)
+            else:
+                _classify(page)
             pages.append(page)
     return DocumentModel(kind="pdf", sha256=sha256(data), pages=pages)
+
+
+def _add_words(page: Page, n: int, words: list[dict], source: str) -> None:
+    """Words (in page units) become word and line elements with stable IDs, in reading order."""
+    wi = 0
+    for li, line in enumerate(_group_lines(words), start=1):
+        child_ids = []
+        for w in line:
+            wi += 1
+            wid = f"p{n}-w{wi:04d}"
+            child_ids.append(wid)
+            page.elements.append(Element(id=wid, kind="word", text=w["text"], x0=w["x0"], y0=w["top"],
+                                         x1=w["x1"], y1=w["bottom"], source=source))
+        page.elements.append(Element(
+            id=f"p{n}-l{li:03d}", kind="line", text=" ".join(w["text"] for w in line),
+            x0=min(w["x0"] for w in line), y0=min(w["top"] for w in line),
+            x1=max(w["x1"] for w in line), y1=max(w["bottom"] for w in line),
+            children=child_ids, source=source))
+
+
+def _classify(page: Page) -> None:
+    """Page type from the page's lines (or sheet rows)."""
+    lines = [e.text for e in page.elements if e.kind == "line"]
+    if not lines:
+        rows: dict[int, list[str]] = {}
+        for e in page.elements:
+            if e.kind == "cell" and e.row is not None:
+                rows.setdefault(e.row, []).append(e.text)
+        lines = [" ".join(r) for _, r in sorted(rows.items())]
+    page.page_type, page.page_type_reason = page_type(lines)
+
+
+def _picture_page(page: Page, data: bytes, n: int, password: str | None, plumber_page) -> None:
+    """A PDF page with no text layer is a picture: render it, score it, and note the scan's resolution."""
+    import pypdfium2 as pdfium
+
+    dpi = None
+    images = [i for i in plumber_page.images if i.get("srcsize") and (i["x1"] - i["x0"]) > 0]
+    if images:
+        big = max(images, key=lambda i: (i["x1"] - i["x0"]) * (i["bottom"] - i["top"]))
+        dpi = big["srcsize"][0] / ((big["x1"] - big["x0"]) / 72)
+    pdf = pdfium.PdfDocument(data, password=password or None)
+    try:
+        img = pdf[n - 1].render(scale=OCR_DPI / 72).to_pil()
+    finally:
+        pdf.close()
+    # Rendered pixels back to PDF points.
+    _read_picture(page, n, img, dpi, 72 / OCR_DPI)
+
+
+def _read_picture(page: Page, n: int, img, dpi: float | None, to_page: float) -> None:
+    """Quality gate, then OCR. A blank or too-poor page is not read; nothing is guessed from it."""
+    page.quality = image_quality(img, dpi)
+    if page.quality["blank"]:
+        page.page_type, page.page_type_reason = "blank", "a picture with nothing on it"
+        return
+    page.page_type, page.page_type_reason = "unknown", "a picture: OCR is needed to read it"
+    if page.quality["too_poor"]:
+        page.text_layer_notes.append("too poor to read: " + "; ".join(page.quality["issues"]))
+        return
+    # Straighten a slightly skewed page first, so each printed line stays one line.
+    skew = page.quality.get("skew") or 0.0
+    if abs(skew) >= 0.3:
+        img = img.rotate(-skew, resample=Image.Resampling.BICUBIC, expand=False, fillcolor="white")
+        page.text_layer_notes.append(f"straightened by {skew} degrees before OCR")
+    words = ocr_words(img)
+    if words is None:
+        page.text_layer_notes.append("OCR is switched off")
+        return
+    scaled = [{**w, "x0": w["x0"] * to_page, "x1": w["x1"] * to_page,
+               "top": w["top"] * to_page, "bottom": w["bottom"] * to_page} for w in words]
+    page.text_layer = "ocr"
+    _add_words(page, n, scaled, f"ocr:{engine_name()}")
+    low = [w for w in words if w["score"] < 0.8]
+    if low:
+        page.text_layer_notes.append(f"{len(low)} word(s) read with low OCR confidence")
+    _classify(page)
 
 
 # ── Spreadsheets ────────────────────────────────────────────────────────────
@@ -122,6 +194,8 @@ def read_xlsx(data: bytes) -> DocumentModel:
                 if text:
                     page.elements.append(Element(id=f"s{si}-r{r}-c{c}", kind="cell", text=text, row=r, col=c, source="sheet"))
         pages.append(page)
+    for pg in pages:
+        _classify(pg)
     return DocumentModel(kind="xlsx", sha256=sha256(data), pages=pages)
 
 
@@ -144,6 +218,8 @@ def read_xls(data: bytes) -> DocumentModel:
                     page.elements.append(Element(id=f"s{si + 1}-r{r + 1}-c{c + 1}", kind="cell", text=text,
                                                  row=r + 1, col=c + 1, source="sheet"))
         pages.append(page)
+    for pg in pages:
+        _classify(pg)
     return DocumentModel(kind="xls", sha256=sha256(data), pages=pages)
 
 
@@ -163,6 +239,7 @@ def read_docx(data: bytes) -> DocumentModel:
                 if cell.text.strip():
                     page.elements.append(Element(id=f"d1-t{ti}-r{r}-c{c}", kind="cell", text=cell.text.strip(),
                                                  row=r, col=c, source="docx"))
+    _classify(page)
     return DocumentModel(kind="docx", sha256=sha256(data), pages=[page])
 
 
@@ -176,6 +253,18 @@ def build_document_model(data: bytes, filename: str = "", password: str | None =
         return read_xls(data)
     if kind == "docx":
         return read_docx(data)
-    # Images: layout detection and OCR adapters arrive in phase 4.
-    return DocumentModel(kind="image", sha256=sha256(data), pages=[Page(number=1, text_layer="none")],
-                         notes=["image OCR not available until phase 4"])
+    return read_image(data)
+
+
+def read_image(data: bytes) -> DocumentModel:
+    """A photo or scan: scored for quality now; OCR (layout detection, then regions) comes next."""
+    img = Image.open(io.BytesIO(data))
+    img.load()
+    img = ImageOps.exif_transpose(img)
+    # Page units are points with the picture's width taken as A4's (595 pt), as for a PDF page.
+    to_page = 595.0 / img.width
+    page = Page(number=1, width=595.0, height=img.height * to_page, text_layer="none")
+    dpi = img.info.get("dpi", (None,))[0]
+    # Phone photos often claim 72 dpi whatever their size; trust only a plausible scanner value.
+    _read_picture(page, 1, img, float(dpi) if dpi and dpi >= 100 else None, to_page)
+    return DocumentModel(kind="image", sha256=sha256(data), pages=[page])

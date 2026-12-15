@@ -53,6 +53,11 @@ from earlier layouts are filled in). To let the investigator propose layouts, se
   tool calling). Add its price to the `ai.prices` setting, e.g. `{"openai/gpt-oss-120b": [0.15, 0.6]}`
   (USD per million input and output tokens); unpriced models count at $10/$50 so the cap errs safe.
 
+Photos and scanned PDFs go through the quality gate (resolution, blur, contrast, skew, cut-off
+edges): a poor page is declined with what is wrong. Pages that pass are read by RapidOCR, a free OCR
+engine that runs on the CPU inside the parser (its models come with `pip install`; set `OCR_ENGINE=off`
+to skip it). A value read once by OCR stays "Needs a look" until a second reading confirms it.
+
 Every call is logged in `model_calls` and stops at the daily cap in the `ai.daily_spend_cap_usd`
 setting ($20 by default).
 

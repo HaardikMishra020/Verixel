@@ -24,7 +24,16 @@ interface View {
   corrections: { value_ref: string | null; method: string; from_value: { raw?: string | null; profile?: string } | null;
                  to_value: { raw?: string | null; issuer?: string } | null; reason: string | null; corrected_by: string; created_at: string }[];
   approval: { approved_by: string; created_at: string; accepted_failures: { value_ref: string; reason: string }[] } | null;
+  repairs: Repair[];
 }
+interface Repair {
+  id: string; kind: "swapped_dr_cr" | "misread_digit" | "missed_row"; explanation: string; fixes: string[];
+  changes: { ref: string; before: { raw: string | null }; after: { raw: string | null } }[];
+  insertRow?: { at: number; row: Record<string, { raw?: string }>; page: number };
+}
+const REPAIR_TITLE: Record<Repair["kind"], string> = {
+  swapped_dr_cr: "Debit and credit swapped", misread_digit: "A digit misread", missed_row: "A row was missed",
+};
 
 const ORDER: Status[] = ["check_failed", "needs_look", "verified", "cannot_check"];
 
@@ -165,8 +174,8 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
       {busy && <div className="notice">Reading the document again…</div>}
 
       <div className="panes">
-        {d.kind === "pdf"
-          ? <PdfPane url={`/api/documents/${id}/file`} pages={view.pages} boxes={boxes} selected={selected}
+        {d.kind === "pdf" || d.kind === "image"
+          ? <PdfPane url={`/api/documents/${id}/file`} image={d.kind === "image"} pages={view.pages} boxes={boxes} selected={selected}
                      onSelect={(r) => { setSelected(r); setEditing(false); }}
                      words={mapping ? words ?? [] : undefined} pickedWords={new Set(picked.map((w) => w.id))} onPickWord={togglePick} />
           : <SheetPane docId={id} pages={view.pages} cellStatus={cellStatus}
@@ -180,6 +189,12 @@ export default function Review({ params }: { params: Promise<{ id: string }> }) 
                     onSaved={() => { setMapping(false); setPicked([]); setToast("Layout saved; reading the document again"); setTimeout(() => setToast(null), 4000); load(); }} />
         ) : (
         <div className="data">
+          {!locked && view.repairs.length > 0 && (
+            <RepairList docId={id} repairs={view.repairs} onDone={(msg, changed) => {
+              setToast(msg); setTimeout(() => setToast(null), 4000);
+              if (changed) onSaved(changed); else load();
+            }} onShow={(ref) => { setSelected(ref); setEditing(false); }} />
+          )}
           <h3>Statement</h3>
           <table className="fields">
             <tbody>
@@ -372,6 +387,60 @@ function ReportDialog({ docId, context, onClose, onDone }: {
         <div className="row"><span className="spacer" /><button className="btn" onClick={onClose}>Cancel</button>
           <button className="btn primary" disabled={!message.trim()} onClick={send}>Send</button></div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Repairs code found for failed checks: one explanation each, shown as before and after. Nothing
+ * changes until a reviewer accepts; the checks then run again at once.
+ */
+function RepairList({ docId, repairs, onDone, onShow }: {
+  docId: string; repairs: Repair[];
+  onDone: (msg: string, changed?: { ref: string; from: string; to: string }[]) => void;
+  onShow: (ref: string) => void;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  async function decide(r: Repair, decision: "accept" | "dismiss") {
+    setBusy(r.id); setErr(null);
+    try {
+      const out = await postJson<{ changed?: { ref: string; from: string; to: string }[] }>(`/documents/${docId}/repairs/${r.id}/${decision}`, {});
+      onDone(decision === "accept" ? "Repair accepted; checks ran again" : "Suggestion dismissed", out.changed);
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(null); }
+  }
+  const cell = (raw: string | null) => (raw ? <code>{raw}</code> : <span className="muted">empty</span>);
+  return (
+    <div className="repairs">
+      <h3>Suggested repairs <span className="muted small">code found one explanation for a failed check</span></h3>
+      {err && <p className="error small">{err}</p>}
+      {repairs.map((r) => (
+        <div key={r.id} className="repair">
+          <div><strong>{REPAIR_TITLE[r.kind]}</strong> <span className="muted small">{r.explanation}</span></div>
+          {r.changes.length > 0 && (
+            <table className="small"><tbody>
+              {r.changes.map((c) => (
+                <tr key={c.ref}>
+                  <td><button className="link" onClick={() => onShow(c.ref)}>{c.ref}</button></td>
+                  <td>{cell(c.before.raw)}</td><td>→</td><td>{cell(c.after.raw)}</td>
+                </tr>
+              ))}
+            </tbody></table>
+          )}
+          {r.insertRow && (
+            <p className="small">Insert before row {r.insertRow.at + 1} (from page {r.insertRow.page}):{" "}
+              {Object.entries(r.insertRow.row).map(([k, v]) => `${label(k)} ${v.raw ?? ""}`).join(" · ")}</p>
+          )}
+          {r.kind === "misread_digit" && (
+            <p className="muted small">The page text prints the old digit, so the new value stays at “Needs a look”: check it on the page image.</p>
+          )}
+          <div className="row">
+            <button className="btn primary" disabled={busy === r.id} onClick={() => decide(r, "accept")}>Accept</button>
+            <button className="btn" disabled={busy === r.id} onClick={() => decide(r, "dismiss")}>Dismiss</button>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

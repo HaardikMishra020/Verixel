@@ -15,7 +15,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 ElementKind = Literal["word", "line", "cell"]
-TextLayerTrust = Literal["trusted", "distrusted", "none", "unknown"]
+# ocr: no text layer; the words come from OCR of the page picture.
+TextLayerTrust = Literal["trusted", "distrusted", "none", "unknown", "ocr"]
 
 
 class Element(BaseModel):
@@ -39,6 +40,11 @@ class Page(BaseModel):
     height: float | None = None
     text_layer: TextLayerTrust = "unknown"
     text_layer_notes: list[str] = Field(default_factory=list)
+    # statement, cover, terms, blank or unknown (a picture page OCR has not read yet)
+    page_type: str = "unknown"
+    page_type_reason: str | None = None
+    # For picture pages: resolution, sharpness, contrast, skew, cut edges, issues, too_poor, score.
+    quality: dict | None = None
     elements: list[Element] = Field(default_factory=list)
 
 

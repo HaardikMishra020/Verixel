@@ -37,23 +37,56 @@ export function extractDocument(
   forceProfile?: LayoutProfile,
 ): ExtractionRun {
   const notes: string[] = [];
-  if (model.kind === "image" || model.pages.every((p) => p.text_layer === "none")) {
-    return { outcome: "declined", reason: "no text layer: scans and photos are read from phase 4", notes };
+  // Quality gate (step 3): picture pages cannot be read until OCR is set up; a poor one needs a better copy.
+  // Picture pages OCR read have text_layer "ocr"; "none" is a picture that was not read.
+  const pictures = model.pages.filter((p) => p.text_layer === "none" && p.page_type !== "blank");
+  const poor = pictures.filter((p) => p.quality?.too_poor);
+  if (model.pages.every((p) => p.text_layer === "none")) {
+    if (poor.length) {
+      const why = poor.map((p) => `page ${p.number}: ${p.quality!.issues.join("; ")}`).join(" · ");
+      return { outcome: "declined", reason: `too poor to read, please upload a better copy (${why})`, notes };
+    }
+    return { outcome: "declined", reason: "a scan or photo that OCR could not read (OCR is switched off or found no text)", notes };
   }
+  for (const p of poor) notes.push(`page ${p.number}: too poor to read (${p.quality!.issues.join("; ")}); ask for a better copy`);
+  for (const p of pictures.filter((x) => !x.quality?.too_poor)) notes.push(`page ${p.number}: a picture that was not read`);
+  const ocrPages = new Set(model.pages.filter((p) => p.text_layer === "ocr").map((p) => p.number));
+  if (ocrPages.size) notes.push(`read by OCR: page${ocrPages.size > 1 ? "s" : ""} ${[...ocrPages].join(", ")}`);
   for (const p of model.pages) {
     if (p.text_layer === "distrusted") notes.push(`page ${p.number}: text layer distrusted (${(p.text_layer_notes ?? []).join("; ")})`);
   }
+  // Page identification (step 2): terms and blank pages are not read. Covers are, for header fields.
+  const skipped = model.pages.filter((p) => p.page_type === "terms" || p.page_type === "blank");
+  for (const p of skipped) notes.push(`page ${p.number}: ${p.page_type} (${p.page_type_reason ?? ""}), not read`);
+  const readable: DocumentModel = skipped.length
+    ? { ...model, pages: model.pages.filter((p) => !skipped.includes(p)) }
+    : model;
+  const typed = model.pages.every((p) => p.page_type);
   const match = forceProfile
     ? { profile: forceProfile, fingerprint: null as string | null }
-    : matchProfile(model, profiles, def.name);
-  if (!match) return { outcome: "new_layout", reason: "no saved layout profile fits this document", notes };
+    : matchProfile(readable, profiles, def.name);
+  if (!match) {
+    if (typed && !model.pages.some((p) => p.page_type === "statement")) {
+      const kinds = model.pages.map((p) => `page ${p.number}: ${p.page_type}`).join(", ");
+      return { outcome: "declined", reason: `this does not look like a bank statement: no page has dated rows with amounts (${kinds})`, notes };
+    }
+    return { outcome: "new_layout", reason: "no saved layout profile fits this document", notes };
+  }
 
-  const read = readWithProfile(model, match.profile, def);
+  const read = readWithProfile(readable, match.profile, def);
   // A page whose text layer is distrusted cannot verify anything read from it.
   const distrusted = new Set(model.pages.filter((p) => p.text_layer === "distrusted").map((p) => p.number));
   if (distrusted.size) {
     const flag = (v: { page?: number; flags?: string[] }) => {
       if (v.page !== undefined && distrusted.has(v.page)) v.flags = [...(v.flags ?? []), "readings_disagree"];
+    };
+    Object.values(read.doc.fields).forEach(flag);
+    read.doc.rows.forEach((r) => Object.values(r).forEach(flag));
+  }
+  // One OCR reading cannot verify a value by itself: a second, independent reading must agree (4.4).
+  if (ocrPages.size) {
+    const flag = (v: { page?: number; flags?: string[] }) => {
+      if (v.page !== undefined && ocrPages.has(v.page)) v.flags = [...(v.flags ?? []), "single_reading"];
     };
     Object.values(read.doc.fields).forEach(flag);
     read.doc.rows.forEach((r) => Object.values(r).forEach(flag));

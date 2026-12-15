@@ -22,9 +22,31 @@ export interface Page {
   name?: string | null;
   width?: number | null;
   height?: number | null;
-  text_layer: "trusted" | "distrusted" | "none" | "unknown";
+  /** ocr: the page is a picture and its words come from OCR. */
+  text_layer: "trusted" | "distrusted" | "none" | "unknown" | "ocr";
   text_layer_notes?: string[];
+  /** statement, cover, terms, blank or unknown (a picture page OCR has not read). Missing on old models. */
+  page_type?: PageType;
+  page_type_reason?: string | null;
+  /** Picture pages only: the quality gate's measures and issues. */
+  quality?: PageQuality | null;
   elements: Element[];
+}
+
+export type PageType = "statement" | "cover" | "terms" | "blank" | "unknown";
+
+export interface PageQuality {
+  blank: boolean;
+  dpi?: number;
+  sharpness?: number;
+  contrast?: number;
+  skew?: number;
+  cut_edges?: string[];
+  issues: string[];
+  /** An issue that makes reading unreliable: ask for a better copy. */
+  too_poor: boolean;
+  /** The weakest measure as a share of its threshold, 0 to 1. */
+  score: number | null;
 }
 
 export interface DocumentModel {

@@ -7,11 +7,14 @@ export interface PageBox { ref: string; status: Status; page: number; x0: number
 export interface Word { id: string; text: string; page: number; x0: number; y0: number; x1: number; y1: number }
 
 /**
- * The page as the reader saw it: the original PDF rendered with PDF.js, and a box over every
- * extracted value (positions are PDF points from the top-left, as the parser reports them).
+ * The page as the reader saw it: the original PDF rendered with PDF.js (or a photo shown as it is),
+ * and a box over every extracted value (positions are points from the top-left, as the parser
+ * reports them; a photo is 595 points wide, like A4).
  */
-export function PdfPane({ url, pages, boxes, selected, onSelect, words, pickedWords, onPickWord }: {
+export function PdfPane({ url, image, pages, boxes, selected, onSelect, words, pickedWords, onPickWord }: {
   url: string;
+  /** The file is a photo or scan image, not a PDF. */
+  image?: boolean;
   pages: { number: number; width: number | null; height: number | null }[];
   boxes: PageBox[];
   selected: string | null;
@@ -35,7 +38,7 @@ export function PdfPane({ url, pages, boxes, selected, onSelect, words, pickedWo
   }, []);
 
   useEffect(() => {
-    if (!width) return;
+    if (!width || image) return;
     let cancelled = false;
     (async () => {
       try {
@@ -61,7 +64,7 @@ export function PdfPane({ url, pages, boxes, selected, onSelect, words, pickedWo
       }
     })();
     return () => { cancelled = true; };
-  }, [url, width, pages]);
+  }, [url, width, pages, image]);
 
   // Scroll the selected value's box into view.
   useEffect(() => {
@@ -76,7 +79,9 @@ export function PdfPane({ url, pages, boxes, selected, onSelect, words, pickedWo
         const scale = p.width ? width / p.width : 1;
         return (
           <div key={p.number} className="page" style={{ width, height: (p.height ?? 842) * scale }}>
-            <canvas ref={(c) => { if (c) canvases.current.set(p.number, c); }} />
+            {image
+              ? <img src={url} alt={`page ${p.number}`} style={{ width, height: (p.height ?? 842) * scale, display: "block" }} />
+              : <canvas ref={(c) => { if (c) canvases.current.set(p.number, c); }} />}
             {words?.filter((w) => w.page === p.number).map((w) => (
               <button
                 key={w.id}

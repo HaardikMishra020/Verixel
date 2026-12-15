@@ -1,4 +1,4 @@
-import { Body, Controller, Get, NotFoundException, Param, ParseIntPipe, ParseUUIDPipe, Post, Req, Res } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, ParseUUIDPipe, Post, Req, Res } from "@nestjs/common";
 import type { Response } from "express";
 import { Db } from "../db/db";
 import { PipelineQueue } from "../queue/pipeline-queue";
@@ -53,6 +53,17 @@ export class DocumentsController {
     const r = await this.docs.correct(id, req.user, body ?? {});
     // A correction counts against the layout that read the value, and is kept as an example.
     await this.learning.onCorrected(id, body?.value_ref);
+    return r;
+  }
+
+  /** Accept or dismiss a repair suggestion. Accepting is a correction against the layout, like an edit. */
+  @Post(":id/repairs/:repairId/:decision")
+  async repair(@Param("id", ParseUUIDPipe) id: string, @Param("repairId", ParseUUIDPipe) repairId: string,
+               @Param("decision") decision: string, @Req() req: AuthedRequest) {
+    if (decision !== "accept" && decision !== "dismiss") throw new BadRequestException("accept or dismiss");
+    const r = await this.docs.decideRepair(id, repairId, req.user, decision === "accept");
+    // One repair is one correction against the layout, however many cells it touched.
+    if ("corrected" in r && r.corrected[0]) await this.learning.onCorrected(id, r.corrected[0]);
     return r;
   }
 

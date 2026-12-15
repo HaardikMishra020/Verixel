@@ -2,7 +2,7 @@ import { computeStatuses, runChecks, summarise } from "./checks/runner.js";
 import { DEFAULT_CHECK_SETTINGS, type CheckSettings } from "./checks/types.js";
 import type { DocumentTypeDefinition, ValueType } from "./definition.js";
 import type { ExtractedDocument, ExtractedValue, TrustFlag } from "./document.js";
-import { linesOf, type DocumentModel, type Element } from "./model.js";
+import { linesOf, type DocumentModel, type Element, type PageType } from "./model.js";
 import { readTyped } from "./types/read.js";
 
 /**
@@ -24,13 +24,17 @@ export interface StoredPage {
   width: number | null;
   height: number | null;
   text_layer_trust: DocumentModel["pages"][number]["text_layer"];
+  page_kind?: string | null;
   elements: Element[];
 }
 
 export function modelFromStored(kind: DocumentModel["kind"], pages: StoredPage[]): DocumentModel {
   return {
     kind, sha256: "",
-    pages: pages.map((p) => ({ number: p.page_number, width: p.width, height: p.height, text_layer: p.text_layer_trust, elements: p.elements })),
+    pages: pages.map((p) => ({
+      number: p.page_number, width: p.width, height: p.height, text_layer: p.text_layer_trust, elements: p.elements,
+      ...(p.page_kind ? { page_type: p.page_kind as PageType } : {}),
+    })),
   };
 }
 

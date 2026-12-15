@@ -5,6 +5,7 @@
 
 export type TrustFlag =
   | "readings_disagree" // two independent readings differ
+  | "single_reading" // read once by OCR; a second, independent reading has not confirmed it
   | "candidate_profile" // read with a profile no person has approved yet
   | "new_hint" // rests on a learned item that is still a candidate
   | "no_grounding" // set by code when grounding is missing

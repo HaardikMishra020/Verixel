@@ -17,7 +17,7 @@ export interface ProcessJob {
 /**
  * One document through the text-file pipeline: intake → document model → match profile → read →
  * check. Steps run in order inside one job; each is timed and logged on the document.
- * Identify, quality gate, investigate, second reading and repairs arrive in later phases.
+ * The quality gate and page identification come from the parser; OCR and second reading come later.
  */
 export async function processDocument(job: ProcessJob) {
   const steps: { step: string; ms: number; outcome: string }[] = [];
@@ -98,10 +98,11 @@ async function storePages(fileId: string, documentId: string, model: DocumentMod
     await client.query("delete from pages where file_id = $1", [fileId]);
     for (const p of model.pages) {
       const { rows: [page] } = await client.query<{ id: string }>(
-        `insert into pages (file_id, document_id, page_number, page_kind, text_layer_trust, width, height, quality_detail)
-         values ($1,$2,$3,'statement',$4,$5,$6,$7) returning id`,
-        [fileId, documentId, p.number, p.text_layer, p.width ?? null, p.height ?? null,
-         JSON.stringify({ text_layer_notes: p.text_layer_notes ?? [] })]);
+        `insert into pages (file_id, document_id, page_number, page_kind, text_layer_trust, width, height, quality_score, quality_detail)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+        [fileId, documentId, p.number, p.page_type ?? "unknown", p.text_layer, p.width ?? null, p.height ?? null,
+         p.quality?.score ?? null,
+         JSON.stringify({ text_layer_notes: p.text_layer_notes ?? [], page_type_reason: p.page_type_reason ?? null, quality: p.quality ?? null })]);
       const els = p.elements;
       if (!els.length) continue;
       await client.query(

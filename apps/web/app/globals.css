@@ -116,3 +116,9 @@ td.actions > div { display: flex; gap: .35rem; align-items: center; }
 h3.section { margin-top: 2rem; }
 td.region { max-width: 22rem; font-family: ui-monospace, monospace; font-size: .75rem; }
 .alias-use { display: flex; gap: .4rem; align-items: center; margin: .1rem 0; }
+.repairs { border: 1px solid #f0d9a8; background: #fffaf0; border-radius: 6px; padding: .5rem .75rem; margin-bottom: 1rem; }
+.repairs h3 { margin: .2rem 0 .4rem; }
+.repair { border-top: 1px solid #f0e2c4; padding: .4rem 0; }
+.repair:first-of-type { border-top: 0; }
+.repair table td { padding: .1rem .4rem .1rem 0; }
+.repair .row { display: flex; gap: .4rem; margin-top: .3rem; }

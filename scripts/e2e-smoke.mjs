@@ -6,7 +6,7 @@
  *
  *   node scripts/e2e-smoke.mjs [file.pdf]
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -26,7 +26,8 @@ const env = {
 
 const children = [];
 const start = (name, cmd, args, cwd) => {
-  const c = spawn(cmd, args, { cwd, env, shell: process.platform === "win32" });
+  // node runs without a shell, so its PID is the process itself and stopping it leaves nothing behind.
+  const c = spawn(cmd, args, { cwd, env, shell: process.platform === "win32" && cmd !== "node" });
   let log = "";
   const keep = (d) => { log = (log + d).slice(-4000); };
   c.stdout.on("data", keep); c.stderr.on("data", keep);
@@ -35,7 +36,8 @@ const start = (name, cmd, args, cwd) => {
 };
 const stopAll = () => {
   for (const { c } of children) {
-    if (process.platform === "win32") spawn("taskkill", ["/PID", String(c.pid), "/T", "/F"]);
+    // Wait for taskkill: the script exits right after, which would cut a pending kill short.
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(c.pid), "/T", "/F"], { stdio: "ignore" });
     else c.kill("SIGTERM");
   }
 };
@@ -70,7 +72,8 @@ try {
   if (!redeem.ok || !cookie) throw new Error(`sign-in failed: ${redeem.status}`);
   if ((await fetch(`http://localhost:${port}/documents`)).status !== 401) throw new Error("API answered without a session");
   console.log("signed in with an invite; a request without a session is refused");
-  start("worker", "npx", ["tsx", "src/main.ts"], join(root, "apps/worker"));
+  // One node process (tsx as a loader), not npx → shell → tsx → node, whose tree a kill can lose.
+  start("worker", "node", ["--import", "tsx", "src/main.ts"], join(root, "apps/worker"));
   await sleep(4000);
 
   const form = new FormData();

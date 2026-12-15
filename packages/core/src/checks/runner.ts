@@ -62,6 +62,7 @@ export interface StatusVerdict {
 
 const FLAG_REASON: Record<string, string> = {
   readings_disagree: "two readings disagree",
+  single_reading: "read from a scan by OCR once; check it against the page",
   candidate_profile: "read with a layout no person has approved yet",
   new_hint: "rests on a learned item that is still a candidate",
   no_grounding: "not linked to a place on the page",
